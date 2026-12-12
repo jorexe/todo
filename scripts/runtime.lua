@@ -52,7 +52,7 @@ function M.initialize()
     local old_picker = player.gui.screen.todo_manager_target_picker
     if old_picker then old_picker.destroy() end
     store.player(player.index).target_picker = nil
-    local old_panel = player.gui.screen.todo_manager_panel
+    local old_panel = panel.find(player)
     if old_panel then old_panel.destroy() end
     panel.render(player)
   end
@@ -114,10 +114,17 @@ local function open_hover_target(player, kind, name)
   if kind then editor.set_target(player, kind, name) end
 end
 
+local function holds_build_cursor(player)
+  local stack = player.cursor_stack
+  return stack and stack.valid_for_read or player.cursor_ghost ~= nil or player.cursor_record ~= nil
+end
+
 function M.from_hover(event)
   M.ensure_ready()
   local player = game.get_player(event.player_index)
   if not player then return end
+  -- The default key is also the vanilla super-forced build: leave the world click to it.
+  if not event.in_gui and holds_build_cursor(player) then return end
   if not event.selected_prototype then return end
   local kind, name, err = factopedia.target(event.selected_prototype)
   if not kind then
@@ -198,7 +205,7 @@ function M.checked(event)
   local player, element, tags = event_context(event)
   if not player then return end
   if tags.todo_action == "delete_mode" then editor.delete_mode(player, element) return end
-  if tags.todo_action == "settings_panel_visible" then settings.changed(player, element) return end
+  if tags.todo_action == "settings_panel_visible" or tags.todo_action == "settings_panel_locked" then settings.changed(player, element) return end
   if tags.todo_action ~= "done" then return end
   local task = tasks.get(tags.task_id)
   if not task then M.refresh() return end

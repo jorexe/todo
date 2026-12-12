@@ -18,6 +18,8 @@ function M.open(player)
   body.style.padding = 16
   body.add{type = "checkbox", name = "todo_panel_visible", caption = {"todo.toggle-panel"}, state = prefs.panel_visible,
     tags = {todo_action = "settings_panel_visible"}}
+  body.add{type = "checkbox", name = "todo_panel_locked", caption = {"todo.lock-panel"}, state = prefs.panel_locked == true,
+    tooltip = {"todo.lock-panel-help"}, tags = {todo_action = "settings_panel_locked"}}
   body.add{type = "label", caption = {"todo.panel-width"}, style = "heading_2_label"}
   local maximum = math.max(300, math.floor(player.display_resolution.width / player.display_scale - 48))
   local width = math.max(300, math.min(prefs.panel_width or 380, maximum))
@@ -34,6 +36,9 @@ function M.changed(player, element)
   local prefs = store.player(player.index)
   if element.tags.todo_action == "settings_panel_visible" then
     prefs.panel_visible = element.state
+    panel.render(player)
+  elseif element.tags.todo_action == "settings_panel_locked" then
+    prefs.panel_locked = element.state or nil
     panel.render(player)
   elseif element.tags.todo_action == "settings_panel_width" then
     local value = math.floor(element.slider_value)

@@ -9,7 +9,7 @@ positions et décomposition progressive des recettes. Interfaces en français et
 - `/todo` ou l'icône de liste dans la barre des mods ouvre la gestion des tâches.
 - Le **+** du titre crée une tâche principale ; celui d'une ligne crée une sous-tâche.
 - Cliquez sur un titre pour ouvrir son éditeur. **Enregistrer** applique les modifications ; fermer ou **Recharger** abandonne le brouillon.
-- Épinglez les objectifs que vous souhaitez suivre dans le rappel. La roue crantée permet de régler sa largeur et sa visibilité.
+- Épinglez les objectifs que vous souhaitez suivre dans le rappel. La roue crantée permet de régler sa largeur, sa visibilité et de le verrouiller en haut à gauche, sous la barre des boutons de mods.
 
 ## Objectifs de production
 
@@ -65,7 +65,7 @@ Il n'ajoute jamais automatiquement toute une chaîne de production.
 
 ## Installation depuis les sources
 
-Exécutez `./build.sh package`, puis placez `dist/todo-manager_1.0.3.zip` dans votre
+Exécutez `./build.sh package`, puis placez `dist/todo-manager_1.1.0.zip` dans votre
 dossier de mods et activez **Todo Manager**. Redémarrez Factorio après installation
 pour charger les prototypes de raccourci.
 

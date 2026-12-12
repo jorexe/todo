@@ -3,6 +3,7 @@ local store = require("scripts.storage")
 local tasks = require("scripts.task_manager")
 local locations = require("scripts.location_manager")
 local resolver = require("scripts.recipe_resolver")
+local mod_gui = require("mod-gui")
 local M = {}
 local colors = {
   TODO = {r = 0.95, g = 0.95, b = 0.95},
@@ -153,10 +154,15 @@ local function render_list(parent, roots, width, pinned)
   end
 end
 
+function M.find(player)
+  local flow = player.gui.left.mod_gui_frame_flow
+  return player.gui.screen.todo_manager_panel or flow and flow.todo_manager_panel
+end
+
 function M.render(player)
   local prefs = store.player(player.index)
   local width = panel_width(player, prefs)
-  local frame = player.gui.screen.todo_manager_panel
+  local frame = M.find(player)
   local roots = {}
   for id, pinned in pairs(prefs.pinned) do
     if pinned and tasks.get(id) then roots[#roots + 1] = id end
@@ -165,13 +171,23 @@ function M.render(player)
     if frame then frame.destroy() end
     return
   end
+  -- The mod_gui left flow is laid out by the engine right under the top button bar,
+  -- so a locked reminder follows that bar whatever its height (GUI Unifyer, scale).
+  local host = prefs.panel_locked and mod_gui.get_frame_flow(player) or player.gui.screen
+  if frame and frame.parent.name ~= host.name then
+    frame.destroy()
+    frame = nil
+  end
   if not frame then
-    frame = player.gui.screen.add{type = "frame", name = "todo_manager_panel", direction = "vertical"}
-    local header = common.header(frame, {"todo.pinned"})
+    frame = host.add{type = "frame", name = "todo_manager_panel", direction = "vertical",
+      style = prefs.panel_locked and mod_gui.frame_style or nil}
+    local header = common.header(frame, {"todo.pinned"}, prefs.panel_locked)
     common.sprite(header, "toggle_panel", "close", nil, {"todo.hide-panel"})
     local list = frame.add{type = "scroll-pane", name = "todo_panel_tree", direction = "vertical"}
     list.style.maximal_height = math.max(150, math.min(400, player.display_resolution.height / player.display_scale - 230))
-    frame.location = common.clamp(player, prefs.panel_location or {x = 12, y = 200}, width + 36, 460)
+    if not prefs.panel_locked then
+      frame.location = common.clamp(player, prefs.panel_location or {x = 12, y = 200}, width + 36, 460)
+    end
   end
   frame.todo_panel_tree.style.width = width
   render_list(frame.todo_panel_tree, roots, width, prefs.pinned)
@@ -190,17 +206,19 @@ function M.toggle(player)
 end
 
 function M.moved(player, element)
-  if element.name == "todo_manager_panel" then
+  if element.name == "todo_manager_panel" and element.location then
     store.player(player.index).panel_location = {x = element.location.x, y = element.location.y}
   end
 end
 
 function M.resized(player)
-  local frame = player.gui.screen.todo_manager_panel
+  local frame = M.find(player)
   if frame then
-    local prefs = store.player(player.index)
-    local width = panel_width(player, prefs)
-    prefs.panel_location = common.clamp(player, frame.location, width + 36, 460)
+    if frame.parent.name == "screen" then
+      local prefs = store.player(player.index)
+      local width = panel_width(player, prefs)
+      prefs.panel_location = common.clamp(player, frame.location, width + 36, 460)
+    end
     frame.destroy()
   end
   M.render(player)

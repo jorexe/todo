@@ -46,13 +46,13 @@ function M.sprite(parent, action, sprite, id, tooltip)
   return button
 end
 
-function M.header(frame, caption)
+function M.header(frame, caption, fixed)
   local header = frame.add{type = "flow", direction = "horizontal", tags = {todo_header = true}}
   header.add{type = "label", caption = caption, style = "frame_title"}
-  local dragger = header.add{type = "empty-widget", style = "draggable_space_header"}
+  local dragger = header.add{type = "empty-widget", style = not fixed and "draggable_space_header" or nil}
   dragger.style.horizontally_stretchable = true
   dragger.style.height = 24
-  dragger.drag_target = frame
+  if not fixed then dragger.drag_target = frame end
   return header
 end
 

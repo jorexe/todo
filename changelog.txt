@@ -1,4 +1,14 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.1.0
+Date: 2026-11-27
+  Features:
+    - Added an option to lock the reminder in the top-left corner, under the mod button bar.
+      It stays in place in every view; unlocking restores its previous free position.
+  Bugfixes:
+    - The task shortcut (Ctrl + Shift + click by default) no longer blocks super-forced building:
+      a world click with a blueprint or item in hand is left to the game.
+      The shortcut can be changed or cleared in Settings > Controls.
+---------------------------------------------------------------------------------------------------
 Version: 1.0.3
 Date: 2026-11-20
   Features:
