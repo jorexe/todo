@@ -6,7 +6,7 @@ positions et décomposition progressive des recettes. Interfaces en français et
 ## Prise en main
 
 - `/todo Augmenter les fondeurs` crée une tâche à votre position actuelle, avec sa surface, et l'épingle pour vous. La vue distante est prise en compte.
-- `/todo` ou l'icône de liste dans la barre des mods ouvre la gestion des tâches.
+- `/todo` ou l'icône de liste dans la barre des mods ouvre la gestion des tâches. Dans la roue crantée, ce bouton peut aussi afficher la tâche en cours ou la dernière tâche non terminée.
 - Le **+** du titre crée une tâche principale ; celui d'une ligne crée une sous-tâche.
 - Cliquez sur un titre pour ouvrir son éditeur. **Enregistrer** applique les modifications ; fermer ou **Recharger** abandonne le brouillon.
 - Épinglez les objectifs que vous souhaitez suivre dans le rappel. La roue crantée permet de régler sa largeur, sa visibilité et de le verrouiller en haut à gauche, sous la barre des boutons de mods.

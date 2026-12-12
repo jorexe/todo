@@ -24,6 +24,7 @@ local function open_editor(player, id, parent_id)
 end
 
 local function render(player)
+  window.ensure_button(player)
   window.render(player)
   panel.render(player)
   editor.refresh_location(player)
@@ -250,8 +251,10 @@ function M.closed(event)
 end
 
 function M.production_changed(event)
-  local player, element = event_context(event)
-  if player then editor.production_changed(player, element) end
+  local player, element, tags = event_context(event)
+  if not player then return end
+  if tags.todo_action == "settings_top_button" then settings.changed(player, element) return end
+  editor.production_changed(player, element)
 end
 
 function M.setting_changed(event)

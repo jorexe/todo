@@ -2,8 +2,11 @@ local common = require("gui.common")
 local tree = require("gui.task_tree")
 local store = require("scripts.storage")
 local mod_gui = require("mod-gui")
+local tasks = require("scripts.task_manager")
 local M = {}
 local window_name = "todo_manager_window"
+local button_text_width = 320
+M.button_modes = {"icon", "current", "last"}
 
 function M.resize(player)
   local frame = player.gui.screen[window_name]
@@ -17,16 +20,35 @@ function M.resize(player)
   tree.render(list, player, false)
 end
 
+local function button_task(mode)
+  if mode == "current" then return tasks.current() end
+  if mode == "last" then return tasks.latest_open() end
+end
+
+local function place_button(buttons, kind)
+  local button, index = buttons.todo_manager_open, nil
+  if button and button.type == kind then return button end
+  if button then index = button.get_index_in_parent() button.destroy() end
+  return buttons.add{type = kind, name = "todo_manager_open", style = mod_gui.button_style,
+    index = index, tags = common.tags("open")}
+end
+
+local function show_task(button, task)
+  button.caption = "[img=utility/list_view] " .. task.title
+  button.tooltip = {"", task.title, "\n", {"todo.status-" .. task.status}, "\n", {"todo.open"}}
+  button.style.maximal_width = button_text_width
+  button.style.left_padding, button.style.right_padding = 8, 8
+end
+
 function M.ensure_button(player)
   for _, name in ipairs({"todo_manager_open", "todo_manager_toggle_panel"}) do
     local old = player.gui.top[name]
     if old then old.destroy() end
   end
-  local buttons = mod_gui.get_button_flow(player)
-  if not buttons.todo_manager_open then
-    buttons.add{type = "sprite-button", name = "todo_manager_open", style = mod_gui.button_style,
-      sprite = "utility/list_view", tooltip = {"todo.open"}, tags = common.tags("open")}
-  end
+  local task = button_task(store.player(player.index).top_button)
+  local button = place_button(mod_gui.get_button_flow(player), task and "button" or "sprite-button")
+  if task then show_task(button, task) return end
+  button.sprite, button.tooltip = "utility/list_view", {"todo.open"}
 end
 
 function M.close(player)

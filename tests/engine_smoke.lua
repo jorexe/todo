@@ -237,6 +237,31 @@ local function run_checks()
   slider.slider_value = 380
   runtime.setting_changed{player_index = player.index, element = slider}
   assert(prefs.panel_width == 380)
+  local top_mode = settings.todo_settings_body.todo_top_button
+  local function top_button() return mod_gui.get_button_flow(player).todo_manager_open end
+  local function select_top_mode(index)
+    top_mode.selected_index = index
+    runtime.production_changed{player_index = player.index, element = top_mode}
+  end
+  local button_index, saved_status = open_button.get_index_in_parent(), tasks.get(1).status
+  assert(not prefs.top_button and top_mode.selected_index == 1)
+  select_top_mode(2)
+  assert(prefs.top_button == "current" and top_button() == open_button, "No task in progress keeps the icon")
+  assert(tasks.update(1, {status = "IN_PROGRESS"}))
+  runtime.refresh()
+  assert(top_button().type == "button" and top_button().style.name == mod_gui.button_style)
+  assert(top_button().get_index_in_parent() == button_index and top_button().tags.todo_action == "open")
+  assert(top_button().caption:find(tasks.get(1).title, 1, true) and top_button().style.maximal_width == 320)
+  assert(tasks.update(1, {status = "TODO"}))
+  runtime.refresh()
+  assert(top_button().type == "sprite-button" and top_button().sprite == "utility/list_view")
+  select_top_mode(3)
+  assert(prefs.top_button == "last" and top_button().caption:find(tasks.latest_open().title, 1, true))
+  select_top_mode(1)
+  assert(prefs.top_button == "icon" and top_button().type == "sprite-button")
+  assert(top_button().get_index_in_parent() == button_index)
+  assert(tasks.update(1, {status = saved_status}))
+  open_button = top_button()
   click(find(settings, "todo_close_settings"))
   assert(frame() and not player.gui.screen.todo_manager_settings)
   panel_renderer.change_width(player, -10000)

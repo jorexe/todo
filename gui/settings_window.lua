@@ -1,6 +1,7 @@
 local common = require("gui.common")
 local store = require("scripts.storage")
 local panel = require("gui.compact_panel")
+local window = require("gui.main_window")
 local M = {}
 
 function M.close(player)
@@ -28,6 +29,14 @@ function M.open(player)
   slider.style.width = 300
   slider.enabled = maximum > 300
   body.add{type = "label", name = "todo_width_value", caption = tostring(width)}
+  body.add{type = "label", caption = {"todo.top-button"}, style = "heading_2_label", tooltip = {"todo.top-button-help"}}
+  local items, selected = {}, 1
+  for index, mode in ipairs(window.button_modes) do
+    items[index] = {"todo.top-button-" .. mode}
+    if mode == prefs.top_button then selected = index end
+  end
+  body.add{type = "drop-down", name = "todo_top_button", items = items, selected_index = selected,
+    tooltip = {"todo.top-button-help"}, tags = {todo_action = "settings_top_button"}}
   frame.auto_center = true
   player.opened = frame
 end
@@ -46,6 +55,9 @@ function M.changed(player, element)
     prefs.panel_width = math.max(300, math.min(value, maximum))
     panel.resized(player)
     element.parent.todo_width_value.caption = tostring(prefs.panel_width)
+  elseif element.tags.todo_action == "settings_top_button" then
+    prefs.top_button = window.button_modes[element.selected_index]
+    window.ensure_button(player)
   end
 end
 

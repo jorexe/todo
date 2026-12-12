@@ -280,4 +280,19 @@ function M.has_children(id)
   return false
 end
 
+function M.current()
+  for _, entry in ipairs(M.tree()) do
+    if entry.task.status == "IN_PROGRESS" then return entry.task end
+  end
+end
+
+function M.latest_open()
+  local latest
+  for _, task in pairs(store.get().tasks) do
+    local open = task.status == "TODO" or task.status == "IN_PROGRESS"
+    if open and (not latest or task.id > latest.id) then latest = task end
+  end
+  return latest
+end
+
 return M
