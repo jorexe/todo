@@ -9,7 +9,7 @@ local factopedia = require("integrations.factopedia")
 local titles = require("scripts.task_titles")
 local settings = require("gui.settings_window")
 local M = {}
-local gui_revision = 32
+local gui_revision = 33
 
 local function open_list(player)
   settings.close(player)
@@ -189,6 +189,7 @@ function M.clicked(event)
     store.player(player.index).archive_view = nil
     open_list(player)
   elseif action == "toggle_archive" then window.toggle_archive(player)
+  elseif action == "clear_search" then window.clear_search(player)
   elseif action == "close" then window.close(player)
   elseif action == "close_editor" then open_list(player)
   elseif action == "recipe_factopedia" or action == "filter_recipes" or action == "queue_ingredient" then
@@ -273,7 +274,15 @@ end
 function M.production_changed(event)
   local player, element, tags = event_context(event)
   if not player then return end
+  local prefs = store.player(player.index)
   if tags.todo_action == "settings_top_button" then settings.changed(player, element) return end
+  if tags.todo_action == "search" then prefs.search = element.text window.render(player) return end
+  if tags.todo_action == "planet_filter" then
+    local value = tags.values[element.selected_index]
+    prefs.planet_filter = value ~= "all" and value or nil
+    render(player)
+    return
+  end
   editor.production_changed(player, element)
 end
 
@@ -294,6 +303,18 @@ function M.translation_tick()
     editor.retry_translation(player)
     titles.retry(player)
   end
+end
+
+function M.focus_search(event)
+  M.ensure_ready()
+  local player = game.get_player(event.player_index)
+  if player then window.focus_search(player) end
+end
+
+function M.surface_changed(event)
+  M.ensure_ready()
+  local player = game.get_player(event.player_index)
+  if player and store.player(player.index).planet_filter == "current" then render(player) end
 end
 
 function M.moved(event)

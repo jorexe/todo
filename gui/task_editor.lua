@@ -47,6 +47,19 @@ local function field(parent, caption, spec)
   return parent.add(spec)
 end
 
+local function planet_field(pane, player, task)
+  local values, items, selected = {false}, {{"todo.planet-any"}}, 1
+  local scope = task and task.surface_scope or (not task and player.surface.index) or nil
+  for _, surface in ipairs(locations.planets()) do
+    values[#values + 1] = surface.index
+    items[#items + 1] = locations.surface_name(surface)
+    if surface.index == scope then selected = #values end
+  end
+  pane.add{type = "label", caption = {"todo.planet"}}
+  pane.add{type = "drop-down", name = "todo_planet", items = items, selected_index = selected,
+    tooltip = {"todo.planet-scope-help"}, tags = {values = values}}.style.width = 300
+end
+
 function M.open(player, id, parent_id)
   local confirmation = player.gui.screen.todo_manager_delete
   if confirmation then confirmation.destroy() end
@@ -105,6 +118,7 @@ function M.open(player, id, parent_id)
   for priority = 0, 3 do priorities[#priorities + 1] = {"todo.priority-" .. priority} end
   options.add{type = "drop-down", name = "todo_priority", items = priorities,
     selected_index = (task and task.priority or 0) + 1}.style.width = 144
+  if not (task and task.parent_id) and not parent_id then planet_field(pane, player, task) end
   if task then
     local author = pane.add{type = "label", caption = {"todo.author", task.creator_name, task.created_at}}
     author.style.font_color = {r = 0.65, g = 0.65, b = 0.65}
@@ -264,6 +278,7 @@ function M.save(player)
     status = statuses[pane.todo_options.todo_status.selected_index], priority = pane.todo_options.todo_priority.selected_index - 1,
     position = tags.position, surface_index = tags.surface_index, production = target
   }
+  if pane.todo_planet then changes.surface_scope = pane.todo_planet.tags.values[pane.todo_planet.selected_index] end
   local task, err
   if tags.task_id == 0 then
     task, err = tasks.create(changes.title, player, game.tick, parent_id or nil, false, changes)

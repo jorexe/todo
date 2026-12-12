@@ -65,7 +65,7 @@ local function run_checks()
     on_gui_text_changed = runtime.production_changed,
     on_string_translated = runtime.translated,
     on_gui_value_changed = runtime.setting_changed,
-    on_lua_shortcut = runtime.shortcut,
+    on_lua_shortcut = runtime.shortcut, on_player_changed_surface = runtime.surface_changed,
     on_gui_location_changed = runtime.moved, on_player_display_resolution_changed = runtime.resized,
     on_player_display_scale_changed = runtime.resized, on_surface_deleted = runtime.refresh
   }
@@ -310,6 +310,8 @@ local function run_checks()
   click(find(frame(), "todo_new"))
   assert(not frame() and edit_frame() and pane().todo_title_row.todo_title)
   assert(pane().todo_title_row.todo_title.icon_selector and pane().todo_description.icon_selector)
+  assert(pane().todo_planet and pane().todo_planet.tags.values[pane().todo_planet.selected_index] == player.surface.index,
+    "A new goal must default to the current planet")
   check_header(edit_frame())
   click(find(pane(), "todo_save"))
   assert(not frame() and edit_frame())
@@ -323,8 +325,9 @@ local function run_checks()
   assert(frame() and not edit_frame())
   local ui_task = assert(tasks.get(before + 1))
   assert(ui_task.description == "Prévoir une gare [item=iron-chest]" and ui_task.status == "IN_PROGRESS")
-  assert(ui_task.priority == 3 and not ui_task.position)
+  assert(ui_task.priority == 3 and not ui_task.position and ui_task.surface_scope == player.surface.index)
   click(rows()["task_" .. ui_task.id].todo_new_child)
+  assert(not pane().todo_planet, "Subtasks follow their root goal's planet")
   pane().todo_title_row.todo_title.text = "Enfant"
   click(find(pane(), "todo_save"))
   local child = assert(tasks.get(before + 2))
@@ -346,6 +349,23 @@ local function run_checks()
   assert(child.status == "TODO" and not rows()["task_" .. child.id])
   click(find(frame(), "todo_toggle_archive"))
   assert(not prefs.archive_view and rows()["task_" .. child.id] and rows()["task_" .. child.id].todo_pin.enabled)
+  local toolbar = frame().todo_toolbar
+  toolbar.todo_search.text = "Enfant"
+  runtime.production_changed{player_index = player.index, element = toolbar.todo_search}
+  assert(prefs.search == "Enfant" and rows()["task_" .. child.id] and rows()["task_" .. ui_task.id])
+  assert(not rows().task_1, "Search must hide unrelated branches")
+  toolbar.todo_search.text = "zzz-no-match"
+  runtime.production_changed{player_index = player.index, element = toolbar.todo_search}
+  assert(frame().todo_tree.todo_empty.caption[1] == "todo.no-match")
+  click(toolbar.todo_clear_search)
+  assert(not prefs.search and toolbar.todo_search.text == "" and rows().task_1)
+  runtime.focus_search{player_index = player.index}
+  prefs.planet_filter = "current"
+  window.render(player)
+  assert(toolbar.todo_planet.visible and toolbar.todo_planet.selected_index == 2)
+  toolbar.todo_planet.selected_index = 1
+  runtime.production_changed{player_index = player.index, element = toolbar.todo_planet}
+  assert(not prefs.planet_filter and rows().task_1)
   local root_order = tasks.children(nil)
   local first_root, ui_position = root_order[1], nil
   for position, task in ipairs(root_order) do if task.id == ui_task.id then ui_position = position end end
@@ -552,7 +572,7 @@ end
 script.on_nth_tick(1, function()
   if storage.todo_smoke_gui_reloaded then
     local player = game.get_player(1)
-    assert(store.get().gui_revision == 32)
+    assert(store.get().gui_revision == 33)
     assert(not player.gui.screen.todo_manager_panel, "Legacy empty pinned panel survived reload")
     assert(player.gui.screen.todo_manager_window.todo_tree, "Legacy listing layout survived reload")
     assert(not player.gui.screen.todo_manager_window.todo_content)

@@ -85,7 +85,8 @@ function M.create(title, player, tick, parent_id, capture_location, initial_chan
   local task = {
     id = state.next_id, title = title, description = "", status = "TODO", priority = 0,
     created_by = player.index, creator_name = player.name, created_at = tick,
-    parent_id = parent_id, order = next_order(parent_id), revision = 1
+    parent_id = parent_id, order = next_order(parent_id), revision = 1,
+    surface_scope = not parent_id and player.surface and player.surface.index or nil
   }
   if capture_location ~= false then
     local captured = location.capture(player)
@@ -128,6 +129,11 @@ apply_changes = function(task, changes, expected_revision)
       end
     end
   end
+  local surface_scope = task.surface_scope
+  if changes.surface_scope ~= nil then
+    surface_scope = changes.surface_scope or nil
+    if surface_scope and not (finite(surface_scope) and game.surfaces[surface_scope]) then return nil, "invalid_location" end
+  end
   local production = task.production
   if changes.production == false then
     production = nil
@@ -151,6 +157,7 @@ apply_changes = function(task, changes, expected_revision)
   end
   task.position = position and {x = position.x, y = position.y} or nil
   task.surface_index = surface_index
+  task.surface_scope = surface_scope
   task.revision = task.revision + 1
   return task
 end
@@ -314,17 +321,17 @@ function M.archived()
   return result
 end
 
-local function first_unfinished(siblings)
+local function first_unfinished(siblings, hidden)
   for _, task in ipairs(siblings) do
-    if not M.finished(task) then return task end
+    if not M.finished(task) and not (hidden and hidden(task)) then return task end
   end
 end
 
-function M.next_chain()
-  local chain, task = {}, first_unfinished(M.children(nil))
+function M.next_chain(hidden)
+  local chain, task = {}, first_unfinished(M.children(nil), hidden)
   while task do
     chain[#chain + 1] = task
-    task = first_unfinished(M.children(task.id))
+    task = first_unfinished(M.children(task.id), hidden)
   end
   return chain
 end

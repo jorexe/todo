@@ -3,6 +3,7 @@ local store = require("scripts.storage")
 local common = require("gui.common")
 local locations = require("scripts.location_manager")
 local resolver = require("scripts.recipe_resolver")
+local filter = require("scripts.task_filter")
 local M = {}
 local colors = {
   TODO = {r = 0.95, g = 0.95, b = 0.95},
@@ -45,13 +46,25 @@ local function refresh_move(row, task, moving, positions)
     or above and "todo.move-above" or "todo.move-below"}
 end
 
-local function visible_entries(prefs, roots)
-  if not prefs.archive_view then return tasks.tree(prefs.collapsed, roots, tasks.finished) end
+local function visible_entries(player, prefs, roots)
+  local hidden = filter.hidden(player)
+  local collapsed = filter.searching(player) and {} or prefs.collapsed
+  if not prefs.archive_view then
+    return tasks.tree(collapsed, roots, function(task) return tasks.finished(task) or (hidden ~= nil and hidden(task)) end)
+  end
   local entries = {}
   for _, task in ipairs(tasks.archived()) do
-    for _, entry in ipairs(tasks.tree(prefs.collapsed, {task.id})) do entries[#entries + 1] = entry end
+    if not (hidden and hidden(task)) then
+      for _, entry in ipairs(tasks.tree(collapsed, {task.id}, hidden)) do entries[#entries + 1] = entry end
+    end
   end
   return entries
+end
+
+local function empty_caption(player, prefs, compact)
+  if compact then return {"todo.no-pins"} end
+  if filter.hidden(player) then return {"todo.no-match"} end
+  return {prefs.archive_view and "todo.archive-empty" or "todo.empty"}
 end
 
 local function caption(task, depth)
@@ -69,7 +82,7 @@ function M.render(parent, player, compact)
       if pinned and tasks.get(id) then roots[#roots + 1] = id end
     end
   end
-  local entries = visible_entries(prefs, roots)
+  local entries = visible_entries(player, prefs, roots)
   local moving, positions = moving_state(prefs)
   local groups, group = {}, nil
   for _, entry in ipairs(entries) do
@@ -123,10 +136,11 @@ function M.render(parent, player, compact)
   end
   if #entries == 0 then
     if not parent.todo_empty then
-      local label = parent.add{type = "label", name = "todo_empty", caption = {compact and "todo.no-pins" or prefs.archive_view and "todo.archive-empty" or "todo.empty"}}
+      local label = parent.add{type = "label", name = "todo_empty", caption = empty_caption(player, prefs, compact)}
       label.style.single_line = false
       label.style.maximal_width = compact and 330 or 580
     end
+    parent.todo_empty.caption = empty_caption(player, prefs, compact)
   end
   local progress_width, priority_width, locations_visible, production_visible = 0, 0, false, false
   for _, entry in ipairs(entries) do

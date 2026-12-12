@@ -1,6 +1,7 @@
 local store = require("scripts.storage")
 local tasks = require("scripts.task_manager")
 local location = require("scripts.location_manager")
+local filter = require("scripts.task_filter")
 
 return function(player)
   local original = storage.todo_manager
@@ -69,6 +70,26 @@ return function(player)
   assert(tasks.update(parent.id, {status = "TODO"}))
   assert(tasks.update(second.id, {status = "TODO"}))
   assert(not second.finished_at and not prefs.pinned[second.id])
+  assert(parent.surface_scope == player.surface.index and not first.surface_scope, "Only new root goals take a planet")
+  prefs.search = "  SECO "
+  local hidden = filter.hidden(player)
+  assert(not hidden(parent) and not hidden(second) and hidden(first), "Search must keep matches and their parents")
+  prefs.search = nil
+  assert(filter.hidden(player) == nil)
+  local elsewhere = game.surfaces["todo-test-planet"] or game.create_surface("todo-test-planet")
+  local remote = assert(tasks.create("Remote goal", player, game.tick, nil, false, {surface_scope = elsewhere.index}))
+  local anywhere = assert(tasks.create("Any goal", player, game.tick, nil, false, {surface_scope = false}))
+  assert(remote.surface_scope == elsewhere.index and not anywhere.surface_scope)
+  prefs.planet_filter = "current"
+  hidden = filter.hidden(player)
+  assert(hidden(remote) and not hidden(parent) and not hidden(second) and not hidden(anywhere))
+  prefs.planet_filter = elsewhere.index
+  chain = tasks.next_chain(filter.planet_hidden(player))
+  assert(#chain == 1 and chain[1] == remote, "The next task must follow the planet filter")
+  prefs.planet_filter = nil
+  invalid, reason = tasks.update(remote.id, {surface_scope = 987654})
+  assert(not invalid and reason == "invalid_location")
+  assert(tasks.delete(remote.id) and tasks.delete(anywhere.id))
   assert(not tasks.can_parent(parent.id, second.id))
   assert(not tasks.can_parent(parent.id, parent.id))
   assert(tasks.can_parent(second.id, false))

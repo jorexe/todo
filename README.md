@@ -11,6 +11,7 @@ positions et décomposition progressive des recettes. Interfaces en français et
 - Cliquez sur un titre pour ouvrir son éditeur. **Enregistrer** applique les modifications ; fermer ou **Recharger** abandonne le brouillon.
 - Épinglez les objectifs que vous souhaitez suivre dans le rappel. La roue crantée permet de régler sa largeur, sa visibilité et de le verrouiller en haut à gauche, sous la barre des boutons de mods.
 - Les tâches terminées ou ignorées quittent la liste principale avec leurs sous-tâches et rejoignent les **archives** (bouton coche de l'en-tête), des plus récentes aux plus anciennes. Décochez-en une pour la rouvrir. Terminer une tâche la retire des épingles, et une tâche terminée ne peut pas être épinglée.
+- La barre au-dessus de la liste permet de **rechercher** dans les titres et descriptions (Ctrl+F) : les tâches trouvées restent affichées avec leurs parents. Son menu filtre les objectifs par **planète** ou plateforme ; chaque objectif principal a une planète (celle où vous êtes à sa création, modifiable dans l'éditeur, ou « Toutes les planètes »), et le bouton de la barre du haut suit ce filtre.
 
 ## Objectifs de production
 

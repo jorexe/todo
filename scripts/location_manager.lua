@@ -7,6 +7,23 @@ function M.capture(player)
   }
 end
 
+function M.surface_name(surface)
+  if surface.planet then return surface.planet.prototype.localised_name end
+  if surface.platform then return surface.platform.name end
+  return surface.name
+end
+
+function M.planets()
+  local result, fallback = {}, {}
+  for _, surface in pairs(game.surfaces) do
+    fallback[#fallback + 1] = surface
+    if surface.planet or surface.platform then result[#result + 1] = surface end
+  end
+  result = #result > 0 and result or fallback
+  table.sort(result, function(a, b) return a.index < b.index end)
+  return result
+end
+
 function M.describe(task)
   if not task.position or not task.surface_index then return {"todo.no-location"} end
   local surface = game.surfaces[task.surface_index]

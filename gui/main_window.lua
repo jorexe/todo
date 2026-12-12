@@ -3,6 +3,8 @@ local tree = require("gui.task_tree")
 local store = require("scripts.storage")
 local mod_gui = require("mod-gui")
 local tasks = require("scripts.task_manager")
+local filter = require("scripts.task_filter")
+local locations = require("scripts.location_manager")
 local M = {}
 local window_name = "todo_manager_window"
 local button_text_width = 320
@@ -64,7 +66,7 @@ function M.ensure_button(player)
     local old = player.gui.top[name]
     if old then old.destroy() end
   end
-  local chain = store.player(player.index).top_button ~= "icon" and tasks.next_chain() or {}
+  local chain = store.player(player.index).top_button ~= "icon" and tasks.next_chain(filter.planet_hidden(player)) or {}
   local button = place_button(mod_gui.get_button_flow(player), #chain > 0 and "button" or "sprite-button")
   if #chain > 0 then show_task(button, chain) return end
   button.sprite, button.tooltip, button.tags = "utility/list_view", {"todo.open"}, common.tags("open")
@@ -76,16 +78,66 @@ function M.close(player)
   store.player(player.index).moving_id = nil
 end
 
+local function planet_options(player)
+  local values = {"all", "current"}
+  local items = {{"todo.planet-all"}, {"todo.planet-current", locations.surface_name(player.surface)}}
+  for _, surface in ipairs(locations.planets()) do
+    values[#values + 1] = surface.index
+    items[#items + 1] = locations.surface_name(surface)
+  end
+  return values, items
+end
+
+local function refresh_toolbar(toolbar, player)
+  local values, items = planet_options(player)
+  local current, selected = store.player(player.index).planet_filter or "all", 1
+  for index, value in ipairs(values) do if value == current then selected = index end end
+  local planets = toolbar.todo_planet
+  planets.items = items
+  planets.selected_index = selected
+  planets.tags = {todo_action = "planet_filter", values = values}
+  planets.visible = #values > 3 or current ~= "all"
+end
+
+local function build_toolbar(frame, player)
+  local toolbar = frame.add{type = "flow", name = "todo_toolbar", direction = "horizontal"}
+  toolbar.style.vertical_align = "center"
+  toolbar.add{type = "sprite", sprite = "utility/search", tooltip = {"todo.search-help"}}
+  local search = toolbar.add{type = "textfield", name = "todo_search", text = store.player(player.index).search or "",
+    tooltip = {"todo.search-help"}, tags = {todo_action = "search"}}
+  search.style.width = 240
+  common.sprite(toolbar, "clear_search", "close", nil, {"todo.search-clear"})
+  toolbar.add{type = "empty-widget"}.style.horizontally_stretchable = true
+  toolbar.add{type = "drop-down", name = "todo_planet", tooltip = {"todo.planet-help"}}
+end
+
 function M.render(player)
   local frame = player.gui.screen[window_name]
   if frame then
-    if not frame.todo_tree then
+    if not frame.todo_tree or not frame.todo_toolbar then
       M.close(player)
       M.open(player)
       return
     end
+    refresh_toolbar(frame.todo_toolbar, player)
     M.resize(player)
   end
+end
+
+function M.focus_search(player)
+  local frame = player.gui.screen[window_name]
+  local search = frame and frame.todo_toolbar and frame.todo_toolbar.todo_search
+  if not search then return false end
+  search.focus()
+  search.select_all()
+  return true
+end
+
+function M.clear_search(player)
+  store.player(player.index).search = nil
+  local frame = player.gui.screen[window_name]
+  if frame and frame.todo_toolbar then frame.todo_toolbar.todo_search.text = "" end
+  M.render(player)
 end
 
 function M.open(player)
@@ -101,6 +153,7 @@ function M.open(player)
     common.sprite(header, "toggle_panel", "track_button", nil, {"todo.toggle-panel"})
     common.sprite(header, "open_settings", "side_menu_menu_icon", nil, {"todo.settings"})
     common.sprite(header, "close", "close", nil, {"todo.close"})
+    build_toolbar(frame, player)
     frame.add{type = "scroll-pane", name = "todo_tree", direction = "vertical"}
     frame.auto_center = true
   end

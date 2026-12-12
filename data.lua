@@ -5,6 +5,12 @@ data:extend{{
   consuming = "none",
   include_selected_prototype = true
 }, {
+  type = "custom-input",
+  name = "todo-manager-focus-search",
+  key_sequence = "",
+  linked_game_control = "focus-search",
+  consuming = "none"
+}, {
   type = "shortcut",
   name = "todo-manager-new-task",
   action = "lua",
