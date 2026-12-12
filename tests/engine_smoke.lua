@@ -366,6 +366,28 @@ local function run_checks()
   toolbar.todo_planet.selected_index = 1
   runtime.production_changed{player_index = player.index, element = toolbar.todo_planet}
   assert(not prefs.planet_filter and rows().task_1)
+  local function confirm_title(text, control)
+    local field = pane().todo_title_row.todo_title
+    field.text = text
+    runtime.confirmed{player_index = player.index, element = field, control = control, shift = false, alt = false}
+  end
+  local quick_start = store.get().next_id
+  click(rows()["task_" .. ui_task.id].todo_new_child)
+  confirm_title("Quick one", true)
+  local quick_one = assert(tasks.get(quick_start))
+  assert(quick_one.parent_id == ui_task.id and edit_frame() and not frame())
+  assert(pane().tags.task_id == 0 and pane().tags.parent_id == ui_task.id and pane().todo_title_row.todo_title.text == "")
+  confirm_title("", false)
+  assert(edit_frame() and pane().todo_error.caption[1] == "todo.error-title_required")
+  confirm_title("Quick two", false)
+  local quick_two = assert(tasks.get(quick_start + 1))
+  assert(quick_two.parent_id == ui_task.id and frame() and not edit_frame())
+  click(rows()["task_" .. ui_task.id].todo_new_child)
+  click(find(pane(), "todo_save_new"))
+  assert(edit_frame() and pane().todo_error.caption[1] == "todo.error-title_required")
+  click(find(edit_frame(), "todo_close_editor"))
+  assert(tasks.delete(quick_one.id) and tasks.delete(quick_two.id))
+  runtime.refresh()
   local root_order = tasks.children(nil)
   local first_root, ui_position = root_order[1], nil
   for position, task in ipairs(root_order) do if task.id == ui_task.id then ui_position = position end end

@@ -23,6 +23,13 @@ local function open_editor(player, id, parent_id)
   editor.open(player, id, parent_id)
 end
 
+local function save_editor(player, again)
+  local task = editor.save(player)
+  if not task then return end
+  if again then open_editor(player, nil, task.parent_id) else open_list(player) end
+  M.refresh()
+end
+
 local function render(player)
   window.ensure_button(player)
   window.render(player)
@@ -216,8 +223,8 @@ function M.clicked(event)
     end
   elseif action == "move" then toggle_move(player, id)
   elseif action == "drop" then drop(player, id)
-  elseif action == "save" then
-    if editor.save(player) then open_list(player) M.refresh() end
+  elseif action == "save" then save_editor(player, false)
+  elseif action == "save_new" then save_editor(player, true)
   elseif action == "reload_editor" then editor.reload(player)
   elseif action == "delete" then editor.request_delete(player, true)
   elseif action == "cancel_delete" then editor.request_delete(player, false)
@@ -268,6 +275,13 @@ function M.closed(event)
   elseif event.element and event.element.valid and event.element.name == "todo_manager_settings" then
     local player = game.get_player(event.player_index)
     if player then open_list(player) end
+  end
+end
+
+function M.confirmed(event)
+  local player, element = event_context(event)
+  if player and element.name == "todo_title" and editor.is_window(player.gui.screen.todo_manager_editor) then
+    save_editor(player, event.control)
   end
 end
 

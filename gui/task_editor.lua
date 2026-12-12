@@ -127,7 +127,8 @@ function M.open(player, id, parent_id)
   local actions = pane.add{type = "flow"}
   local save = common.button(actions, "save", {"todo.save"})
   save.style = "confirm_button"
-  save.style.width = 170
+  save.style.width = 140
+  common.sprite(actions, "save_new", "add", nil, {"todo.save-new-help"})
   common.button(actions, "reload_editor", {"todo.reload"}, nil, {"todo.reload-help"}).style.width = 90
   if task then common.sprite(actions, "delete", "trash", task.id, {"todo.delete-help"}) end
   local error_label = pane.add{type = "label", name = "todo_error", caption = ""}
