@@ -8,6 +8,7 @@ local locations = require("scripts.location_manager")
 local factopedia = require("integrations.factopedia")
 local titles = require("scripts.task_titles")
 local settings = require("gui.settings_window")
+local exchange_window = require("gui.exchange_window")
 local M = {}
 local gui_revision = 33
 
@@ -71,6 +72,7 @@ function M.initialize()
     end
     editor.close(player)
     settings.close(player)
+    exchange_window.close(player)
     local old_production = player.gui.screen.todo_manager_production
     if old_production then old_production.destroy() end
     local old_picker = player.gui.screen.todo_manager_target_picker
@@ -197,6 +199,11 @@ function M.clicked(event)
     open_list(player)
   elseif action == "toggle_archive" then window.toggle_archive(player)
   elseif action == "clear_search" then window.clear_search(player)
+  elseif action == "open_export" then settings.close(player) exchange_window.open_export(player)
+  elseif action == "open_import" then settings.close(player) exchange_window.open_import(player)
+  elseif action == "close_exchange" then exchange_window.close(player) settings.open(player)
+  elseif action == "confirm_import" then
+    if exchange_window.import(player) then open_list(player) M.refresh() end
   elseif action == "close" then window.close(player)
   elseif action == "close_editor" then open_list(player)
   elseif action == "recipe_factopedia" or action == "filter_recipes" or action == "queue_ingredient" then
@@ -275,6 +282,9 @@ function M.closed(event)
   elseif event.element and event.element.valid and event.element.name == "todo_manager_settings" then
     local player = game.get_player(event.player_index)
     if player then open_list(player) end
+  elseif exchange_window.is_window(event.element) then
+    local player = game.get_player(event.player_index)
+    if player then exchange_window.close(player) settings.open(player) end
   end
 end
 
@@ -291,6 +301,7 @@ function M.production_changed(event)
   local prefs = store.player(player.index)
   if tags.todo_action == "settings_top_button" then settings.changed(player, element) return end
   if tags.todo_action == "search" then prefs.search = element.text window.render(player) return end
+  if tags.todo_action == "export_scope" then exchange_window.refresh_export(player) return end
   if tags.todo_action == "planet_filter" then
     local value = tags.values[element.selected_index]
     prefs.planet_filter = value ~= "all" and value or nil

@@ -2,6 +2,7 @@ local store = require("scripts.storage")
 local tasks = require("scripts.task_manager")
 local location = require("scripts.location_manager")
 local filter = require("scripts.task_filter")
+local exchange = require("scripts.exchange")
 
 return function(player)
   local original = storage.todo_manager
@@ -187,6 +188,29 @@ return function(player)
   end
   assert(tasks.delete(first_deep_child.id, true))
   assert(not tasks.get(first_deep_child.id) and not tasks.get(tip.id))
+  local plan = assert(tasks.create("Plan root", player, game.tick, nil, false,
+    {description = "Notes [item=iron-plate]", priority = 2, production = {type = "item", name = "iron-plate", quantity = 10}}))
+  assert(tasks.create("Plan step", player, game.tick, plan.id, false, {status = "DONE"}))
+  local text, count = exchange.export(plan.id)
+  assert(count == 2 and text:sub(1, 5) == "TODO1")
+  local import_start = store.get().next_id
+  local result = assert(exchange.import(text, player, false))
+  assert(result.created == 2 and result.skipped == 0 and result.dropped_goals == 0)
+  local copy, copy_step = tasks.get(import_start), tasks.get(import_start + 1)
+  assert(copy.title == "Plan root" and copy.description == plan.description and copy.priority == 2 and not copy.parent_id)
+  assert(copy.production.name == "iron-plate" and copy.production.quantity == 10)
+  assert(copy.surface_scope == plan.surface_scope and copy_step.parent_id == copy.id and copy_step.status == "DONE")
+  assert(exchange.import(text, player, true) and tasks.get(import_start + 3).status == "TODO", "Reset must reopen tasks")
+  invalid, reason = exchange.import("garbage", player, false)
+  assert(not invalid and reason == "import_invalid")
+  invalid, reason = exchange.import("TODO1" .. helpers.encode_string(helpers.table_to_json{version = 99, tasks = {}}), player)
+  assert(not invalid and reason == "import_invalid")
+  result = assert(exchange.import("TODO1" .. helpers.encode_string(helpers.table_to_json{version = 1, tasks = {
+    {key = 1, title = "Bad goal", priority = 9, production = {type = "item", name = "todo-missing-item"}},
+    {key = 2, parent = 99, title = "Orphan"}, {key = 3, title = 5}, {key = 4, parent = 1, title = "Kept child"}}}), player))
+  assert(result.created == 2 and result.skipped == 2 and result.dropped_goals == 1)
+  local bad_goal = tasks.get(store.get().next_id - 2)
+  assert(bad_goal.title == "Bad goal" and bad_goal.priority == 0 and not bad_goal.production)
   storage.todo_manager = original
   log("TODO_MODEL_OK")
 end

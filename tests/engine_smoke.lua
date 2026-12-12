@@ -274,6 +274,36 @@ local function run_checks()
   assert(prefs.top_button == "icon" and top_button().type == "sprite-button")
   assert(top_button().get_index_in_parent() == button_index)
   open_button = top_button()
+  click(find(settings, "todo_open_export"))
+  local exchange_frame = assert(player.gui.screen.todo_manager_exchange)
+  assert(not player.gui.screen.todo_manager_settings)
+  local exchange_body = exchange_frame.todo_exchange_body
+  local all_text = exchange_body.todo_exchange_text.text
+  assert(all_text:sub(1, 5) == "TODO1" and exchange_body.todo_exchange_text.read_only)
+  assert(tonumber(exchange_body.todo_exchange_count.caption[2]) == #tasks.tree({}))
+  exchange_body.todo_export_scope.selected_index = 2
+  runtime.production_changed{player_index = player.index, element = exchange_body.todo_export_scope}
+  local branch_text = exchange_body.todo_exchange_text.text
+  local first_root = tasks.children(nil)[1]
+  assert(branch_text:sub(1, 5) == "TODO1" and exchange_body.todo_export_scope.tags.values[2] == first_root.id)
+  assert(tonumber(exchange_body.todo_exchange_count.caption[2]) == #tasks.tree({}, {first_root.id}))
+  click(find(exchange_frame, "todo_close_exchange"))
+  settings = assert(player.gui.screen.todo_manager_settings)
+  click(find(settings, "todo_open_import"))
+  exchange_body = player.gui.screen.todo_manager_exchange.todo_exchange_body
+  exchange_body.todo_exchange_text.text = "not a string"
+  click(exchange_body.todo_confirm_import)
+  assert(exchange_body.todo_exchange_error.caption[1] == "todo.error-import_invalid")
+  local import_start = store.get().next_id
+  exchange_body.todo_exchange_text.text = branch_text
+  exchange_body.todo_import_reset.state = true
+  click(exchange_body.todo_confirm_import)
+  assert(frame() and not player.gui.screen.todo_manager_exchange)
+  local imported_root = assert(tasks.get(import_start))
+  assert(not imported_root.parent_id and imported_root.status == "TODO" and imported_root.title == tasks.children(nil)[1].title)
+  assert(tasks.delete(import_start, true))
+  click(find(frame(), "todo_open_settings"))
+  settings = assert(player.gui.screen.todo_manager_settings)
   click(find(settings, "todo_close_settings"))
   assert(frame() and not player.gui.screen.todo_manager_settings)
   panel_renderer.change_width(player, -10000)

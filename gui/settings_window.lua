@@ -37,6 +37,10 @@ function M.open(player)
   end
   body.add{type = "drop-down", name = "todo_top_button", items = items, selected_index = selected,
     tooltip = {"todo.top-button-help"}, tags = {todo_action = "settings_top_button"}}
+  body.add{type = "label", caption = {"todo.exchange"}, style = "heading_2_label"}
+  local exchange = body.add{type = "flow", name = "todo_exchange_buttons", direction = "horizontal"}
+  common.button(exchange, "open_export", {"todo.export-title"}, nil, {"todo.export-help"})
+  common.button(exchange, "open_import", {"todo.import-title"}, nil, {"todo.import-help"})
   frame.auto_center = true
   player.opened = frame
 end

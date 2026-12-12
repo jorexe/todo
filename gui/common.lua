@@ -61,6 +61,7 @@ function M.owns(element)
     if element.name == "todo_manager_window" or element.name == "todo_manager_panel"
       or element.name == "todo_manager_delete"
       or element.name == "todo_manager_settings"
+      or element.name == "todo_manager_exchange"
       or element.name == "todo_manager_editor"
       or element.name == "todo_manager_production"
       or element.name == "todo_manager_target_picker"
