@@ -9,7 +9,7 @@ local factopedia = require("integrations.factopedia")
 local titles = require("scripts.task_titles")
 local settings = require("gui.settings_window")
 local M = {}
-local gui_revision = 31
+local gui_revision = 32
 
 local function open_list(player)
   settings.close(player)
@@ -35,8 +35,24 @@ function M.refresh()
   for _, player in pairs(game.connected_players) do render(player) end
 end
 
+local function unpin_finished()
+  for _, prefs in pairs(store.get().players) do
+    for id in pairs(prefs.pinned) do
+      local task = tasks.get(id)
+      if task and tasks.finished(task) then prefs.pinned[id] = nil end
+    end
+  end
+end
+
+local function complete(id)
+  local task = tasks.get(id)
+  if task and not tasks.finished(task) then tasks.update(id, {status = "DONE"}, task.revision) end
+  M.refresh()
+end
+
 function M.initialize()
   store.initialize().gui_revision = gui_revision
+  unpin_finished()
   for _, player in pairs(game.players) do
     local prefs = store.player(player.index)
     prefs.pending_hover, prefs.native_crafts, prefs.moving_id = nil, nil, nil
@@ -96,7 +112,7 @@ function M.command(command)
   local player = game.get_player(command.player_index)
   if not player then return end
   local title = (command.parameter or ""):match("^%s*(.-)%s*$")
-  if title == "" then open_list(player) return end
+  if title == "" then store.player(player.index).archive_view = nil open_list(player) return end
   local task, err = tasks.create(title, player, game.tick)
   if not task then player.print({"todo.error-" .. err}) return end
   store.player(player.index).pinned[task.id] = true
@@ -168,7 +184,11 @@ function M.clicked(event)
   local player, element, tags = event_context(event)
   if not player then return end
   local action, id = tags.todo_action, tags.task_id
-  if action == "open" then open_list(player)
+  if action == "open" then
+    if id and event.button == defines.mouse_button_type.right then complete(id) return end
+    store.player(player.index).archive_view = nil
+    open_list(player)
+  elseif action == "toggle_archive" then window.toggle_archive(player)
   elseif action == "close" then window.close(player)
   elseif action == "close_editor" then open_list(player)
   elseif action == "recipe_factopedia" or action == "filter_recipes" or action == "queue_ingredient" then
@@ -188,7 +208,7 @@ function M.clicked(event)
     prefs.collapsed[id] = not prefs.collapsed[id] or nil
     render(player)
   elseif action == "pin" then
-    if tasks.get(id) then
+    if tasks.get(id) and not tasks.finished(tasks.get(id)) then
       local prefs = store.player(player.index)
       prefs.pinned[id] = not prefs.pinned[id] or nil
       render(player)

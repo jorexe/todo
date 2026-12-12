@@ -3,6 +3,7 @@ local location = require("scripts.location_manager")
 local resolver = require("scripts.recipe_resolver")
 local M = {}
 local statuses = {TODO = true, IN_PROGRESS = true, DONE = true, IGNORED = true}
+local finished_statuses = {DONE = true, IGNORED = true}
 local apply_changes
 
 local function sorted(tasks)
@@ -42,6 +43,10 @@ local function renumber(siblings, parent_id)
   end
 end
 
+local function unpin(id)
+  for _, prefs in pairs(store.get().players) do prefs.pinned[id] = nil end
+end
+
 local function next_order(parent_id)
   local maximum = 0
   for _, task in pairs(store.get().tasks) do
@@ -52,6 +57,10 @@ end
 
 function M.get(id)
   return store.get().tasks[id]
+end
+
+function M.finished(task)
+  return finished_statuses[task.status] == true
 end
 
 function M.can_parent(id, parent_id)
@@ -130,6 +139,10 @@ apply_changes = function(task, changes, expected_revision)
   task.production = production
   task.title = title
   if changes.description ~= nil then task.description = changes.description end
+  if changes.status ~= nil and changes.status ~= task.status then
+    task.finished_at = finished_statuses[changes.status] and game.tick or nil
+    if finished_statuses[changes.status] then unpin(id) end
+  end
   if changes.status ~= nil then task.status = changes.status end
   if changes.priority ~= nil then task.priority = changes.priority end
   if task.parent_id ~= parent_id then
@@ -224,7 +237,7 @@ function M.move(id, target_id)
   return task
 end
 
-function M.tree(collapsed, root_ids)
+function M.tree(collapsed, root_ids, hidden)
   collapsed = collapsed or {}
   local index = child_index()
   local roots = index[0] or {}
@@ -250,7 +263,7 @@ function M.tree(collapsed, root_ids)
   while #stack > 0 do
     local entry = table.remove(stack)
     local task = entry.task
-    if not visited[task.id] then
+    if not visited[task.id] and not (hidden and hidden(task)) then
       visited[task.id] = true
       result[#result + 1] = entry
       if not collapsed[task.id] then
@@ -280,19 +293,40 @@ function M.has_children(id)
   return false
 end
 
-function M.current()
-  for _, entry in ipairs(M.tree()) do
-    if entry.task.status == "IN_PROGRESS" then return entry.task end
+local function finished_ancestor(task)
+  local parent = task.parent_id and M.get(task.parent_id)
+  while parent do
+    if M.finished(parent) then return true end
+    parent = parent.parent_id and M.get(parent.parent_id)
+  end
+  return false
+end
+
+function M.archived()
+  local result = {}
+  for _, task in pairs(store.get().tasks) do
+    if M.finished(task) and not finished_ancestor(task) then result[#result + 1] = task end
+  end
+  table.sort(result, function(a, b)
+    if (a.finished_at or 0) == (b.finished_at or 0) then return a.id > b.id end
+    return (a.finished_at or 0) > (b.finished_at or 0)
+  end)
+  return result
+end
+
+local function first_unfinished(siblings)
+  for _, task in ipairs(siblings) do
+    if not M.finished(task) then return task end
   end
 end
 
-function M.latest_open()
-  local latest
-  for _, task in pairs(store.get().tasks) do
-    local open = task.status == "TODO" or task.status == "IN_PROGRESS"
-    if open and (not latest or task.id > latest.id) then latest = task end
+function M.next_chain()
+  local chain, task = {}, first_unfinished(M.children(nil))
+  while task do
+    chain[#chain + 1] = task
+    task = first_unfinished(M.children(task.id))
   end
-  return latest
+  return chain
 end
 
 return M

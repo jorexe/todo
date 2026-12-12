@@ -40,13 +40,14 @@ script.on_init(function()
   assert(tasks.update(root.id, {production = {type = "item", name = "todo-test-goal", recipe = "todo-test-alpha", quantity = 5}}))
   assert(tasks.update(child.id, {production = {type = "item", name = "todo-test-part", recipe = "todo-test-part", quantity = 6}}))
   child.source_recipe, child.source_ingredient = "todo-test-alpha", 1
-  assert(tasks.update(child.id, {status = "DONE", priority = 3, description = "Saved notes"}))
+  assert(tasks.update(child.id, {status = "IN_PROGRESS", priority = 3, description = "Saved notes"}))
   local prefs = store.player(1)
   prefs.pinned[root.id] = true
   prefs.collapsed[root.id] = true
   prefs.panel_visible = false
   prefs.panel_location = {x = 40, y = 80}
   prefs.panel_width = 380
+  prefs.top_button = "icon"
   log("TODO_STORAGE_WRITTEN")
 end)
 
@@ -76,7 +77,7 @@ local function run_checks()
   assert(store.get().schema_version == 3 and store.get().next_id == 3)
   assert(tasks.get(1).title == "Persistence fixture")
   assert(tasks.get(1).position.x == 12 and tasks.get(1).position.y == 34)
-  assert(tasks.get(2).parent_id == 1 and tasks.get(2).status == "DONE")
+  assert(tasks.get(2).parent_id == 1 and tasks.get(2).status == "IN_PROGRESS")
   assert(tasks.get(2).description == "Saved notes" and tasks.get(2).priority == 3)
   assert(tasks.get(1).production.name == "todo-test-goal" and tasks.get(1).production.quantity == 5)
   assert(tasks.get(2).production.recipe == "todo-test-part" and tasks.get(2).source_ingredient == 1)
@@ -186,14 +187,17 @@ local function run_checks()
   assert(compact_root.todo_title.type == "label" and compact_child.todo_title.type == "label")
   assert(compact_child.todo_indent.style.minimal_width == compact_root.todo_indent.style.minimal_width + 36)
   assert(compact_root.parent == compact_child.parent and compact_root.parent.type == "frame")
-  assert(compact_root.parent.todo_progressbar.value == 1)
-  assert(tasks.update(2, {status = "TODO"}))
+  assert(compact_root.parent.todo_progressbar.value == 0)
+  assert(tasks.update(2, {status = "DONE"}))
+  assert(not prefs.pinned[2], "Finishing a task must unpin it")
+  prefs.pinned[2] = true
   panel_renderer.render(player)
-  assert(compact_root.parent.todo_progressbar.value == 0 and tasks.get(1).status == "TODO")
+  assert(compact_root.parent.todo_progressbar.value == 1 and tasks.get(1).status == "TODO")
   assert(tasks.update(2, {status = "IGNORED"}))
+  prefs.pinned[2] = true
   panel_renderer.render(player)
   assert(not compact_root.parent.todo_progressbar.visible)
-  assert(tasks.update(2, {status = "DONE"}))
+  assert(tasks.update(2, {status = "IN_PROGRESS"}))
   panel_renderer.render(player)
   assert(#compact_root.todo_indent.children == 0)
   assert(compact_child.todo_indent.level_1.caption == "└")
@@ -243,24 +247,32 @@ local function run_checks()
     top_mode.selected_index = index
     runtime.production_changed{player_index = player.index, element = top_mode}
   end
-  local button_index, saved_status = open_button.get_index_in_parent(), tasks.get(1).status
-  assert(not prefs.top_button and top_mode.selected_index == 1)
+  local button_index = open_button.get_index_in_parent()
+  assert(prefs.top_button == "icon" and top_mode.selected_index == 1)
   select_top_mode(2)
-  assert(prefs.top_button == "current" and top_button() == open_button, "No task in progress keeps the icon")
-  assert(tasks.update(1, {status = "IN_PROGRESS"}))
-  runtime.refresh()
+  local chain = tasks.next_chain()
+  local shown = chain[#chain]
+  assert(prefs.top_button == "next" and #chain > 0)
   assert(top_button().type == "button" and top_button().style.name == mod_gui.button_style)
   assert(top_button().get_index_in_parent() == button_index and top_button().tags.todo_action == "open")
-  assert(top_button().caption:find(tasks.get(1).title, 1, true) and top_button().style.maximal_width == 320)
-  assert(tasks.update(1, {status = "TODO"}))
-  runtime.refresh()
-  assert(top_button().type == "sprite-button" and top_button().sprite == "utility/list_view")
-  select_top_mode(3)
-  assert(prefs.top_button == "last" and top_button().caption:find(tasks.latest_open().title, 1, true))
+  assert(top_button().tags.task_id == shown.id and top_button().style.maximal_width == 320)
+  assert(top_button().caption:find(shown.title, 1, true) and top_button().caption:find("[img=item/", 1, true),
+    "The top button must show the next task with its production icon")
+  local saved_status, saved_pin = shown.status, prefs.pinned[shown.id]
+  runtime.clicked{player_index = player.index, element = top_button(), button = defines.mouse_button_type.left}
+  assert(shown.status == saved_status and frame() and not player.gui.screen.todo_manager_settings)
+  click(find(frame(), "todo_open_settings"))
+  settings = player.gui.screen.todo_manager_settings
+  top_mode = settings.todo_settings_body.todo_top_button
+  assert(top_mode.selected_index == 2)
+  runtime.clicked{player_index = player.index, element = top_button(), button = defines.mouse_button_type.right}
+  assert(shown.status == "DONE" and not prefs.pinned[shown.id], "Right-click must complete and unpin the shown task")
+  assert(top_button().tags.task_id ~= shown.id, "The top button must move on to the next task")
+  assert(tasks.update(shown.id, {status = saved_status}))
+  prefs.pinned[shown.id] = saved_pin
   select_top_mode(1)
   assert(prefs.top_button == "icon" and top_button().type == "sprite-button")
   assert(top_button().get_index_in_parent() == button_index)
-  assert(tasks.update(1, {status = saved_status}))
   open_button = top_button()
   click(find(settings, "todo_close_settings"))
   assert(frame() and not player.gui.screen.todo_manager_settings)
@@ -323,6 +335,17 @@ local function run_checks()
   assert(child.status == "DONE" and ui_task.status == "IN_PROGRESS")
   local done, total = tasks.progress(ui_task.id)
   assert(done == 1 and total == 1)
+  assert(not rows()["task_" .. child.id], "A done task must leave the main list")
+  click(find(frame(), "todo_toggle_archive"))
+  assert(prefs.archive_view and find(frame(), "todo_toggle_archive").toggled)
+  local archived_row = assert(rows()["task_" .. child.id], "A done task must appear in the archive")
+  assert(not rows()["task_" .. ui_task.id] and not archived_row.todo_pin.enabled)
+  assert(archived_row.todo_edit.caption[3] == ui_task.title and not archived_row.todo_move.visible)
+  archived_row.todo_done.state = false
+  runtime.checked{player_index = player.index, element = archived_row.todo_done}
+  assert(child.status == "TODO" and not rows()["task_" .. child.id])
+  click(find(frame(), "todo_toggle_archive"))
+  assert(not prefs.archive_view and rows()["task_" .. child.id] and rows()["task_" .. child.id].todo_pin.enabled)
   local root_order = tasks.children(nil)
   local first_root, ui_position = root_order[1], nil
   for position, task in ipairs(root_order) do if task.id == ui_task.id then ui_position = position end end
@@ -529,7 +552,7 @@ end
 script.on_nth_tick(1, function()
   if storage.todo_smoke_gui_reloaded then
     local player = game.get_player(1)
-    assert(store.get().gui_revision == 31)
+    assert(store.get().gui_revision == 32)
     assert(not player.gui.screen.todo_manager_panel, "Legacy empty pinned panel survived reload")
     assert(player.gui.screen.todo_manager_window.todo_tree, "Legacy listing layout survived reload")
     assert(not player.gui.screen.todo_manager_window.todo_content)
@@ -537,6 +560,7 @@ script.on_nth_tick(1, function()
     assert(not player.gui.top.todo_manager_open and not player.gui.top.todo_manager_toggle_panel)
     assert(mod_gui.get_button_flow(player).todo_manager_open.type == "sprite-button")
     assert(store.player(1).panel_visible and tasks.get(1).title == "Persistence fixture")
+    assert(not store.player(1).pinned[storage.todo_smoke_finished_pin], "Migration must unpin finished tasks")
     log("TODO_UI_RELOAD_OK")
     log("TODO_RUNTIME_OK")
     script.finish_test()
@@ -570,6 +594,10 @@ script.on_nth_tick(1, function()
   store.player(1).target_picker = {entries = {{kind = "item", name = "iron-plate"}}}
   player.gui.top.add{type = "button", name = "todo_manager_open", caption = "Legacy tasks"}
   player.gui.top.add{type = "button", name = "todo_manager_toggle_panel", caption = "Legacy pin"}
+  local finished_pin = assert(tasks.create("Finished pin", player, game.tick, nil, false))
+  assert(tasks.update(finished_pin.id, {status = "DONE"}))
+  store.player(1).pinned[finished_pin.id] = true
+  storage.todo_smoke_finished_pin = finished_pin.id
   store.get().gui_revision = nil
   storage.todo_smoke_gui_reloaded = true
   game.reload_mods()

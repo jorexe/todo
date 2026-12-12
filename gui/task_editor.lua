@@ -271,7 +271,7 @@ function M.save(player)
     task, err = tasks.update(tags.task_id, changes, tags.revision)
   end
   if not task then M.error(player, err) return nil end
-  if tags.task_id == 0 then store.player(player.index).pinned[task.id] = true end
+  if tags.task_id == 0 and not tasks.finished(task) then store.player(player.index).pinned[task.id] = true end
   if #selected > 0 then
     local children, expand_error = production.expand(task.id, selected, player, game.tick, task.revision)
     if not children then M.error(player, expand_error) return nil end

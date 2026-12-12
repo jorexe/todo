@@ -6,7 +6,8 @@ local tasks = require("scripts.task_manager")
 local M = {}
 local window_name = "todo_manager_window"
 local button_text_width = 320
-M.button_modes = {"icon", "current", "last"}
+local separator = " › "
+M.button_modes = {"icon", "next"}
 
 function M.resize(player)
   local frame = player.gui.screen[window_name]
@@ -20,11 +21,6 @@ function M.resize(player)
   tree.render(list, player, false)
 end
 
-local function button_task(mode)
-  if mode == "current" then return tasks.current() end
-  if mode == "last" then return tasks.latest_open() end
-end
-
 local function place_button(buttons, kind)
   local button, index = buttons.todo_manager_open, nil
   if button and button.type == kind then return button end
@@ -33,9 +29,32 @@ local function place_button(buttons, kind)
     index = index, tags = common.tags("open")}
 end
 
-local function show_task(button, task)
-  button.caption = "[img=utility/list_view] " .. task.title
-  button.tooltip = {"", task.title, "\n", {"todo.status-" .. task.status}, "\n", {"todo.open"}}
+local function breadcrumb(chain)
+  local first, last = chain[1].title, chain[#chain].title
+  if #chain == 1 then return first end
+  return first .. separator .. (#chain > 2 and "…" .. separator or "") .. last
+end
+
+local function full_path(chain)
+  local titles = {}
+  for index, task in ipairs(chain) do titles[index] = task.title end
+  return table.concat(titles, separator)
+end
+
+local function chain_icon(chain)
+  for index = #chain, 1, -1 do
+    local target = chain[index].production
+    local sprite = target and target.type .. "/" .. target.name
+    if sprite and helpers.is_valid_sprite_path(sprite) then return sprite end
+  end
+  return "utility/list_view"
+end
+
+local function show_task(button, chain)
+  local task = chain[#chain]
+  button.caption = "[img=" .. chain_icon(chain) .. "] " .. breadcrumb(chain)
+  button.tooltip = {"todo.top-button-tooltip", full_path(chain), {"todo.status-" .. task.status}, task.title}
+  button.tags = common.tags("open", task.id)
   button.style.maximal_width = button_text_width
   button.style.left_padding, button.style.right_padding = 8, 8
 end
@@ -45,10 +64,10 @@ function M.ensure_button(player)
     local old = player.gui.top[name]
     if old then old.destroy() end
   end
-  local task = button_task(store.player(player.index).top_button)
-  local button = place_button(mod_gui.get_button_flow(player), task and "button" or "sprite-button")
-  if task then show_task(button, task) return end
-  button.sprite, button.tooltip = "utility/list_view", {"todo.open"}
+  local chain = store.player(player.index).top_button ~= "icon" and tasks.next_chain() or {}
+  local button = place_button(mod_gui.get_button_flow(player), #chain > 0 and "button" or "sprite-button")
+  if #chain > 0 then show_task(button, chain) return end
+  button.sprite, button.tooltip, button.tags = "utility/list_view", {"todo.open"}, common.tags("open")
 end
 
 function M.close(player)
@@ -74,8 +93,11 @@ function M.open(player)
   if frame and not frame.todo_tree then M.close(player) frame = nil end
   if not frame then
     frame = player.gui.screen.add{type = "frame", name = window_name, direction = "vertical"}
-    local header = common.header(frame, {"todo.title"})
+    local archive = store.player(player.index).archive_view == true
+    local header = common.header(frame, {archive and "todo.archive-title" or "todo.title"})
     common.sprite(header, "new", "add", nil, {"todo.new-help"})
+    common.sprite(header, "toggle_archive", "check_mark_white", nil,
+      {archive and "todo.show-active" or "todo.show-archive"}).toggled = archive
     common.sprite(header, "toggle_panel", "track_button", nil, {"todo.toggle-panel"})
     common.sprite(header, "open_settings", "side_menu_menu_icon", nil, {"todo.settings"})
     common.sprite(header, "close", "close", nil, {"todo.close"})
@@ -84,6 +106,13 @@ function M.open(player)
   end
   M.render(player)
   player.opened = frame
+end
+
+function M.toggle_archive(player)
+  local prefs = store.player(player.index)
+  prefs.archive_view = not prefs.archive_view or nil
+  M.close(player)
+  M.open(player)
 end
 
 function M.is_window(element)

@@ -30,10 +30,10 @@ function M.open(player)
   slider.enabled = maximum > 300
   body.add{type = "label", name = "todo_width_value", caption = tostring(width)}
   body.add{type = "label", caption = {"todo.top-button"}, style = "heading_2_label", tooltip = {"todo.top-button-help"}}
-  local items, selected = {}, 1
+  local items, selected, current = {}, 1, prefs.top_button == "icon" and "icon" or "next"
   for index, mode in ipairs(window.button_modes) do
     items[index] = {"todo.top-button-" .. mode}
-    if mode == prefs.top_button then selected = index end
+    if mode == current then selected = index end
   end
   body.add{type = "drop-down", name = "todo_top_button", items = items, selected_index = selected,
     tooltip = {"todo.top-button-help"}, tags = {todo_action = "settings_top_button"}}

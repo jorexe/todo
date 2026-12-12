@@ -45,6 +45,21 @@ local function refresh_move(row, task, moving, positions)
     or above and "todo.move-above" or "todo.move-below"}
 end
 
+local function visible_entries(prefs, roots)
+  if not prefs.archive_view then return tasks.tree(prefs.collapsed, roots, tasks.finished) end
+  local entries = {}
+  for _, task in ipairs(tasks.archived()) do
+    for _, entry in ipairs(tasks.tree(prefs.collapsed, {task.id})) do entries[#entries + 1] = entry end
+  end
+  return entries
+end
+
+local function caption(task, depth)
+  local parent = depth == 0 and task.parent_id and tasks.get(task.parent_id)
+  if not parent then return task.title end
+  return {"", "[color=128,128,128]", parent.title, " ›[/color] ", task.title}
+end
+
 function M.render(parent, player, compact)
   local prefs = store.player(player.index)
   local roots
@@ -54,7 +69,7 @@ function M.render(parent, player, compact)
       if pinned and tasks.get(id) then roots[#roots + 1] = id end
     end
   end
-  local entries = tasks.tree(prefs.collapsed, roots)
+  local entries = visible_entries(prefs, roots)
   local moving, positions = moving_state(prefs)
   local groups, group = {}, nil
   for _, entry in ipairs(entries) do
@@ -108,7 +123,7 @@ function M.render(parent, player, compact)
   end
   if #entries == 0 then
     if not parent.todo_empty then
-      local label = parent.add{type = "label", name = "todo_empty", caption = {compact and "todo.no-pins" or "todo.empty"}}
+      local label = parent.add{type = "label", name = "todo_empty", caption = {compact and "todo.no-pins" or prefs.archive_view and "todo.archive-empty" or "todo.empty"}}
       label.style.single_line = false
       label.style.maximal_width = compact and 330 or 580
     end
@@ -175,7 +190,7 @@ function M.render(parent, player, compact)
     row.todo_branch_space.visible = not has_children
     row.todo_done.state = task.status == "DONE"
     row.todo_done.tooltip = {"todo.status-" .. task.status}
-    row.todo_edit.caption = task.title
+    row.todo_edit.caption = caption(task, entry.depth)
     row.todo_edit.tooltip = {"todo.task-tooltip", task.id, task.title, {"todo.status-" .. task.status}, entry.depth}
     row.todo_edit.style.font_color = colors[task.status]
     row.todo_priority_label.caption = string.rep("!", task.priority or 0)
@@ -196,9 +211,14 @@ function M.render(parent, player, compact)
       row.todo_decompose.sprite = target and task.production.type .. "/" .. task.production.name or "utility/change_recipe"
       row.todo_decompose.tooltip = {"", target and target.localised_name or task.production.name, "\n", {"todo.details"}}
     end
-    row.todo_pin.tooltip = {prefs.pinned[task.id] and "todo.unpin" or "todo.pin"}
+    row.todo_pin.enabled = not tasks.finished(task)
+    row.todo_pin.tooltip = {tasks.finished(task) and "todo.pin-finished" or prefs.pinned[task.id] and "todo.unpin" or "todo.pin"}
     row.todo_pin.toggled = prefs.pinned[task.id] == true
-    if not compact then refresh_move(row, task, moving, positions) end
+    if not compact then
+      refresh_move(row, task, moving, positions)
+      row.todo_move.visible = not prefs.archive_view
+      row.todo_new_child.visible = not prefs.archive_view
+    end
   end
   local selected = prefs.selected_id and rows["task_" .. prefs.selected_id]
   if rebuild and selected then parent.scroll_to_element(selected) end
