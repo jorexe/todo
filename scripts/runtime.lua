@@ -14,7 +14,7 @@ local filter = require("scripts.task_filter")
 local undo = require("scripts.undo")
 local toast = require("gui.toast")
 local M = {}
-local gui_revision = 34
+local gui_revision = 35
 local finishing = {DONE = true, IGNORED = true}
 
 local function open_list(player)
@@ -313,6 +313,7 @@ function M.clicked(event)
   elseif action == "new" then open_editor(player)
   elseif action == "edit" then edit_clicked(player, event, id)
   elseif action == "set_status" then status_clicked(player, element)
+  elseif action == "editor_status" then editor.pick_status(player, element.tags.status)
   elseif action == "open_task" then leave_editor(player, id)
   elseif action == "add_subtask" then leave_editor(player, nil, id)
   elseif action == "cancel_finish" then finish_dialog(player, false)

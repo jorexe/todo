@@ -6,6 +6,10 @@ local filter = require("scripts.task_filter")
 local status_buttons = require("gui.status_buttons")
 local M = {}
 local reorder_sprite = "todo-manager-reorder"
+local size = common.button_size
+local spacing = 4
+-- Move, collapse, the three statuses, pin and new subtask.
+local row_buttons = 7
 
 function M.rows(parent)
   local result = {}
@@ -101,7 +105,7 @@ function M.render(parent, player, compact)
   end
   local children = parent.children
   local rows = {}
-  local rebuild = parent.tags.todo_tree_layout ~= 10
+  local rebuild = parent.tags.todo_tree_layout ~= 11
     or (#groups > 0 and #children ~= #groups)
     or (#groups == 0 and (#children ~= 1 or children[1].name ~= "todo_empty"))
   if not rebuild then
@@ -120,7 +124,7 @@ function M.render(parent, player, compact)
   end
   if rebuild then
     parent.clear()
-    parent.tags = {todo_tree_layout = 10}
+    parent.tags = {todo_tree_layout = 11}
     rows = {}
     for _, current in ipairs(groups) do
       local block = parent.add{type = "frame", name = "branch_" .. current.id,
@@ -158,10 +162,10 @@ function M.render(parent, player, compact)
     priority_width = math.max(priority_width, (entry.task.priority or 0) * 7)
     locations_visible = locations_visible or (entry.task.position ~= nil and entry.task.surface_index ~= nil)
   end
-  local fixed_width = (compact and 90 or 208)
+  local fixed_width = (compact and 90 or row_buttons * size + (row_buttons - 1) * spacing)
     + (progress_width > 0 and progress_width + 4 or 0)
     + (priority_width > 0 and priority_width + 4 or 0)
-    + (locations_visible and 32 or 0)
+    + (locations_visible and size + spacing or 0)
   local title_width = math.max(64, parent.style.minimal_width - fixed_width - 24)
   for _, current in ipairs(groups) do current.frame.style.width = parent.style.minimal_width - 12 end
   for _, entry in ipairs(entries) do
@@ -171,19 +175,20 @@ function M.render(parent, player, compact)
       row = entry.group.frame.add{type = "flow", direction = "horizontal", name = "task_" .. task.id,
         tags = {depth = entry.depth}}
       row.style.vertical_align = "center"
-      if not compact then common.sprite(row, "move", "move_tag", task.id).sprite = reorder_sprite end
+      if not compact then common.sprite(row, "move", reorder_sprite, task.id) end
       row.add{type = "empty-widget", name = "todo_indent"}
       common.sprite(row, "collapse", "collapse", task.id, {"todo.toggle-branch"})
       local branch_space = row.add{type = "empty-widget", name = "todo_branch_space"}
-      branch_space.style.width = 28
-      status_buttons.add(row, task.id, status_buttons.all, 24)
+      branch_space.style.width = size
+      status_buttons.add(row, task.id, status_buttons.all)
       local title = common.button(row, "edit", task.title, task.id)
       title.style = "list_box_item"
+      title.style.height = size
       row.add{type = "label", name = "todo_priority_label"}
       row.add{type = "label", name = "todo_progress", tooltip = {"todo.progress-help"}}
       common.sprite(row, "show_location", "map", task.id)
       local location_space = row.add{type = "empty-widget", name = "todo_location_space"}
-      location_space.style.width = 28
+      location_space.style.width = size
       common.sprite(row, "pin", "track_button", task.id)
       if not compact then
         common.sprite(row, "new_child", "add", task.id, {"todo.new-child"})
@@ -192,7 +197,7 @@ function M.render(parent, player, compact)
     end
     local count = counts[task.id]
     local has_children = count ~= nil
-    row.style.horizontal_spacing = 4
+    row.style.horizontal_spacing = spacing
     local indent_width = math.min(entry.depth * 24, compact and 60 or 156, title_width - 64)
     row.todo_indent.style.width = indent_width
     row.todo_edit.style.width = title_width - indent_width

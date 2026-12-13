@@ -1,6 +1,6 @@
 # Todo Manager (fork)
 
-Factorio 2.1 mod: a task list with subtasks, production goals, locations, a reminder panel and a top-bar
+Factorio 2.1 mod: a task list with subtasks, production goals, locations, a pinned tasks panel and a top-bar
 "next task" button. This repository is a fork of Todo Manager (MIT, upstream https://github.com/Kardorio/todo,
 mod portal `todo-manager` by `kardagan`). The fork lives at https://github.com/jorexe/todo; the integration
 branch is `chore/fork-main`.
@@ -42,13 +42,16 @@ python -I tools/windows.py install                                # back up and 
   `TODO1` + `helpers.encode_string(json)`), `location_manager`, `production_manager`, `recipe_resolver`,
   `task_titles` (async translation of goal names).
 - `gui/`: `main_window` (list window, toolbar, top-bar button), `task_tree` (list rows), `task_editor`
-  (+ `production_fields`, `location_preview`), `compact_panel` (reminder), `settings_window`,
+  (+ `production_fields`, `location_preview`), `compact_panel` (the pinned tasks panel; call it that in user-facing text), `settings_window`,
   `exchange_window`, `confirm_window` (finish a branch as done or ignored), `status_buttons` (the ▶ ✔ ✖ toggles
-  used by list rows, reminder rows and the editor's subtask list; action `set_status`, clicking the active one
-  resets to To do), `common` (tags, buttons, headers, ownership, title/icon helpers, status colours).
+  used by list rows, panel rows, the editor's subtask list (action `set_status`, clicking the active one resets
+  to To do) and the editor form's own status (action `editor_status`, applied on save)), `common` (tags, buttons, headers, ownership, title/icon helpers, status colours).
 - `scripts/undo.lua` snapshots a branch (subtasks, task, ancestors, pins) before a finish and restores it;
   `gui/toast.lua` is the transient "Done: X · Next: Y · Undo" message (`prefs.toast`, expired by `runtime.toast_tick`).
-- `data.lua` also defines the `todo-manager-reorder` sprite (`graphics/reorder.png`, drawn for this fork).
+- `data.lua` also defines the `todo-manager-reorder` sprite (`graphics/reorder.png`, drawn for this fork) and
+  cropped side-menu glyphs (`todo-manager-settings`, `-factoriopedia`, `-locked-recipes`); `common.sprite` accepts
+  `todo-manager-*` names. Small icon buttons are `common.button_size` (24, the vanilla size) everywhere except the
+  pinned tasks panel, which sizes rows by depth.
 - The editor tracks unsaved edits in `pane.tags.dirty` and refuses to navigate to another task while dirty;
   `editor.rebase` adopts automation changes to the edited task after a subtask action. `pane.tags.back` is the
   stack of editor pages to return to on save/close (`runtime.leave_page`).

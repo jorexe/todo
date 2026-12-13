@@ -358,7 +358,15 @@ local function run_checks()
   assert(pane().todo_error.caption[1] == "todo.error-title_required")
   pane().todo_title_row.todo_title.text = "Created in the window"
   pane().todo_description.text = "Plan a station [item=iron-chest]"
-  pane().todo_options.todo_status.selected_index = 2
+  local function editor_status(status) return pane().todo_options.todo_status_field.todo_status["todo_status_" .. status] end
+  local function picked_status() return pane().todo_options.todo_status_field.tags.status end
+  assert(picked_status() == "TODO" and not editor_status("IN_PROGRESS").toggled)
+  click(editor_status("DONE"))
+  assert(picked_status() == "DONE" and editor_status("DONE").toggled and pane().tags.dirty)
+  click(editor_status("DONE"))
+  assert(picked_status() == "TODO", "Clicking the lit editor status goes back to To do")
+  click(editor_status("IN_PROGRESS"))
+  assert(pane().todo_options.todo_status_field.todo_status_name.caption[1] == "todo.status-IN_PROGRESS")
   pane().todo_options.todo_priority.selected_index = 4
   click(find(pane(), "todo_save"))
   assert(frame() and not edit_frame())
@@ -477,8 +485,7 @@ local function run_checks()
   runtime.refresh()
   click(rows()["task_" .. editor_root.id].todo_edit)
   assert(not pane().todo_finish_warning.visible)
-  pane().todo_options.todo_status.selected_index = 3
-  runtime.production_changed{player_index = player.index, element = pane().todo_options.todo_status}
+  click(editor_status("DONE"))
   assert(pane().todo_finish_warning.visible and tonumber(pane().todo_finish_warning.caption[2]) == 1)
   click(find(pane(), "todo_save"))
   assert(editor_root.status == "DONE" and editor_child.status == "DONE", "Saving Done must finish open subtasks")
@@ -502,7 +509,7 @@ local function run_checks()
   store.get().automation.parents_progress = true
   click(status_button(subtask(open_child.id), "IN_PROGRESS"))
   assert(open_child.status == "IN_PROGRESS" and hub.status == "IN_PROGRESS" and edit_frame())
-  assert(pane().tags.revision == hub.revision and pane().todo_options.todo_status.selected_index == 2,
+  assert(pane().tags.revision == hub.revision and picked_status() == "IN_PROGRESS",
     "The editor must adopt the status automation gave its task")
   store.get().automation.parents_progress = nil
   pane().todo_description.text = "Unsaved"
@@ -797,7 +804,7 @@ end
 script.on_nth_tick(1, function()
   if storage.todo_smoke_gui_reloaded then
     local player = game.get_player(1)
-    assert(store.get().gui_revision == 34)
+    assert(store.get().gui_revision == 35)
     assert(not player.gui.screen.todo_manager_panel, "Legacy empty pinned panel survived reload")
     assert(player.gui.screen.todo_manager_window.todo_tree, "Legacy listing layout survived reload")
     assert(not player.gui.screen.todo_manager_window.todo_content)

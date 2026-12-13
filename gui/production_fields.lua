@@ -125,10 +125,8 @@ function M.refresh(pane, player)
       if #details > 1 then label.tooltip = details end
       local added = production.match_child(existing, ingredient) ~= nil
       local selected_ingredient = queued[ingredient.index] == true
-      local add = common.button(row, "queue_ingredient", (added or selected_ingredient) and "✓" or "+", nil,
+      local add = common.sprite(row, "queue_ingredient", (added or selected_ingredient) and "check_mark" or "add", nil,
         {added and "todo.ingredient-added" or selected_ingredient and "todo.ingredient-queued" or "todo.ingredient-add"})
-      add.style = "tool_button"
-      add.style.size = {28, 28}
       add.enabled = not added
       add.tags = {todo_action = "queue_ingredient", ingredient_index = ingredient.index}
     end
@@ -148,14 +146,14 @@ function M.render(pane, value, player)
   local label = heading.add{type = "label", name = "todo_target_name", style = "heading_2_label"}
   label.style.single_line = false
   label.style.width = 270
-  common.sprite(heading, "recipe_factopedia", "side_menu_factoriopedia_icon", nil, {"todo.open-recipe-factopedia"})
-  common.sprite(heading, "filter_recipes", "side_menu_tutorials_icon", nil, {"todo.show-locked-help"})
+  common.sprite(heading, "recipe_factopedia", "todo-manager-factoriopedia", nil, {"todo.open-recipe-factopedia"})
+  common.sprite(heading, "filter_recipes", "todo-manager-locked-recipes", nil, {"todo.show-locked-help"})
   local recipe_row = fields.add{type = "flow", name = "todo_recipe_row", direction = "horizontal"}
   recipe_row.style.vertical_align = "center"
   local recipes = recipe_row.add{type = "drop-down", name = "todo_recipe", items = {{"todo.production-choose-recipe"}}, selected_index = 1,
     tags = {todo_action = "production_recipe"}}
   recipes.style.width = 238
-  common.sprite(recipe_row, "recipe_factopedia", "side_menu_factoriopedia_icon", nil, {"todo.open-recipe-factopedia"})
+  common.sprite(recipe_row, "recipe_factopedia", "todo-manager-factoriopedia", nil, {"todo.open-recipe-factopedia"})
   local ingredient_heading = fields.add{type = "flow", name = "todo_ingredient_heading", direction = "horizontal"}
   ingredient_heading.style.vertical_align = "center"
   local count = ingredient_heading.add{type = "label", name = "todo_ingredient_count", style = "heading_2_label"}

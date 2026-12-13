@@ -1,6 +1,9 @@
 local M = {}
 local preserving = {}
 
+-- Vanilla size of frame action and tool buttons; every small icon button of the mod uses it.
+M.button_size = 24
+
 M.status_colors = {
   TODO = {r = 0.95, g = 0.95, b = 0.95},
   IN_PROGRESS = {r = 0.95, g = 0.95, b = 0.95},
@@ -67,10 +70,11 @@ function M.sprite(parent, action, sprite, id, tooltip)
     sprite = light[sprite] or sprite
   end
   local button = parent.add{type = "sprite-button", name = "todo_" .. action,
-    sprite = sprite:find("/") and sprite or "utility/" .. sprite,
+    sprite = (sprite:find("/") or sprite:find("^todo%-manager%-")) and sprite or "utility/" .. sprite,
     style = parent.tags.todo_header and "frame_action_button" or "tool_button", tooltip = tooltip,
     tags = M.tags(action, id)}
-  button.style.size = {28, 28}
+  button.style.size = {M.button_size, M.button_size}
+  if not parent.tags.todo_header then button.style.padding = 2 end
   return button
 end
 

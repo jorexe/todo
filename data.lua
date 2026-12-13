@@ -30,6 +30,21 @@ data:extend{{
   name = "todo-manager-reorder",
   flags = {"gui-icon"},
   filename = "__todo-manager__/graphics/reorder.png",
-  size = 32,
-  scale = 0.5
+  size = 64,
+  scale = 0.25
 }}
+
+-- The side menu glyphs fill only the middle of their 64 px tile and are drawn light for dark buttons:
+-- crop them to the glyph so they read at button size, and darken the ones used on light tool buttons.
+local dark = {r = 0.13, g = 0.13, b = 0.13}
+
+local function side_menu_icon(name, row, tint)
+  return {type = "sprite", name = name, filename = "__core__/graphics/side-menu-buttons.png", priority = "high",
+    x = 14, y = row * 64 + 14, size = 36, scale = 0.5, tint = tint, flags = {"gui-icon"}}
+end
+
+data:extend{
+  side_menu_icon("todo-manager-settings", 6),
+  side_menu_icon("todo-manager-factoriopedia", 10, dark),
+  side_menu_icon("todo-manager-locked-recipes", 11, dark)
+}

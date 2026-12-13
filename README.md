@@ -8,14 +8,14 @@ step-by-step recipe breakdowns. English and French interfaces.
 - `/todo Build more furnaces` creates a task at your current position and surface, and pins it for you. Remote view is taken into account.
 - `/todo` or the mod button in the top bar opens the task manager. The button shows the next unfinished task (the first one in the list, then its first unfinished subtask, down to the deepest one) as "Root › … › Leaf", with its production goal icon. Right-click the button to mark that task done. The settings (gear) can switch it back to **Icon only**.
 - The **+** in the header creates a root task; the **+** on a row creates a subtask.
-- Each row has three status buttons: **▶ In progress**, **✔ Done** and **✖ Ignore**. The highlighted one is the current status; click it again to set the task back to **To do**. The pinned-tasks panel has the ▶ and ✔ buttons too. The **▲▼** button (or Shift+click on a title) moves a task among its siblings.
+- Each row has three status buttons: **▶ In progress**, **✔ Done** and **✖ Ignore**. The highlighted one is the current status; click it again to set the task back to **To do**. The pinned tasks panel has the ▶ and ✔ buttons too. The **↕** button (or Shift+click on a title) moves a task among its siblings.
 - Click a title to open its editor. **Save** applies the changes; closing or **Revert** discards the draft. The title and description fields have an icon picker, so you can insert item, fluid or other rich-text icons. Enter in the title saves; Ctrl+Enter (or **Save & new**) saves and immediately opens a new form at the same level.
-- Pin the goals you want to follow in the reminder. The gear lets you set its width and visibility, and lock it in the top-left corner under the mod button bar.
+- Pin the goals you want to follow in the **pinned tasks panel**. The gear lets you show or hide it, set its width, and lock it in the top-left corner under the mod button bar.
 - Done or ignored tasks leave the main list together with their subtasks and move to the **Archive** (the **Archive (N)** header button), newest first. Click the highlighted status of one to reopen it. Finishing a task unpins it, and finished tasks cannot be pinned.
 - Marking a task done or ignored while it still has open subtasks asks whether to finish them all.
 - After a task is marked done or ignored, a message at the top of the screen shows it and the next task for about 10 seconds, with an **Undo** button that restores the previous statuses (subtasks and parents included) and pins.
 - **Ctrl+Shift+D** (rebindable in Settings > Controls) marks the task shown on the top bar button done.
-- The editor lists the task's subtasks, done and ignored ones included, with the same status buttons (they apply immediately), an **Add subtask** button, and a "‹ Subtask of …" link back to the parent. Save or revert your edits before jumping to another task. Saving or closing a page you reached from another task's page takes you back to that page.
+- The editor lists the task's subtasks, done and ignored ones included, with the same status buttons (they apply immediately; the task's own status buttons in the form apply when you save), an **Add subtask** button, and a "‹ Subtask of …" link back to the parent. Save or revert your edits before jumping to another task. Saving or closing a page you reached from another task's page takes you back to that page.
 - The bar above the list **searches** titles and descriptions (Ctrl+F); matching tasks stay visible with their parents. Its menu filters goals by **planet** or platform. Every root goal has a planet (by default the filtered planet, otherwise the one you are on; editable in the editor, or "Any planet"), and the top bar button follows the filter.
 - The gear can **export** all tasks, or one goal and its subtasks, as a compressed `TODO1…` string (like blueprints), and **import** it into another save. Importing adds tasks without replacing anything; it can optionally reset statuses to **To do** to reuse a plan as a template. Production goals or surfaces missing from the game are dropped.
 
@@ -23,11 +23,11 @@ step-by-step recipe breakdowns. English and French interfaces.
 
 The selector next to the title chooses an item, fluid or recipe using the native
 search. The title is filled in automatically; a custom title is kept. The goal icon is
-shown to the left of the task title in the list and the reminder. Right-click the
+shown to the left of the task title in the list and the pinned tasks panel. Right-click the
 selector to remove the goal without deleting the task.
 
 A single recipe is selected directly. When there are alternatives, you choose the
-recipe. The chef's hat button shows or hides unresearched recipes, displayed in red.
+recipe. The flask button shows or hides unresearched recipes, displayed in red.
 The book opens the chosen recipe in Factoriopedia.
 
 In the ingredients, **+** queues the component as a new subtask and **✓** cancels
@@ -40,14 +40,14 @@ Hover an icon in Factoriopedia, the inventory or any interface and press
 changed in Factorio's controls. The **New task** entry of the shortcut bar also
 opens an empty form.
 
-## Reminder and map
+## Pinned tasks panel and map
 
-The reminder shows only explicitly pinned tasks, as cards with their hierarchy and
+The panel shows only explicitly pinned tasks, as cards with their hierarchy and
 progress. Pinning a parent does not pin its children. Clicking a card title or icon
 opens the task, even without a production goal; right-clicking it marks the task done,
 and the pin button unpins it. The map icon opens its location; Factoriopedia stays
-available from the editor. The reminder disappears when nothing is pinned. Pins and
-reminder settings are personal to each player.
+available from the editor. The panel disappears when nothing is pinned. Pins and
+panel settings are personal to each player.
 
 The editor previews the saved area: **Use my position**, **Remove location** and
 **View on map**. Location changes are applied when saving. Navigating never teleports

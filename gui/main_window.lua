@@ -120,7 +120,9 @@ end
 local function build_toolbar(frame, player)
   local toolbar = frame.add{type = "flow", name = "todo_toolbar", direction = "horizontal"}
   toolbar.style.vertical_align = "center"
-  toolbar.add{type = "sprite", sprite = "utility/search", tooltip = {"todo.search-help"}}
+  local icon = toolbar.add{type = "sprite", sprite = "utility/search", tooltip = {"todo.search-help"}}
+  icon.style.size = {common.button_size, common.button_size}
+  icon.style.stretch_image_to_widget_size = true
   local search = toolbar.add{type = "textfield", name = "todo_search", text = store.player(player.index).search or "",
     tooltip = {"todo.search-help"}, tags = {todo_action = "search"}}
   search.style.width = 240
@@ -169,11 +171,11 @@ function M.open(player)
     common.sprite(header, "new", "add", nil, {"todo.new-help"})
     local archive_button = common.button(header, "toggle_archive", "", nil,
       {archive and "todo.show-active" or "todo.show-archive"})
-    archive_button.style.height = 28
+    archive_button.style.height = common.button_size
     archive_button.style.padding = {0, 8}
     archive_button.style.font = "default-semibold"
     archive_button.toggled = archive
-    common.sprite(header, "open_settings", "side_menu_menu_icon", nil, {"todo.settings"})
+    common.sprite(header, "open_settings", "todo-manager-settings", nil, {"todo.settings"})
     common.sprite(header, "close", "close", nil, {"todo.close"})
     build_toolbar(frame, player)
     frame.add{type = "scroll-pane", name = "todo_tree", direction = "vertical"}

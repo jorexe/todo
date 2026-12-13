@@ -8,16 +8,8 @@ local production = require("scripts.production_manager")
 local filter = require("scripts.task_filter")
 local status_buttons = require("gui.status_buttons")
 local M = {}
-local statuses = {"TODO", "IN_PROGRESS", "DONE", "IGNORED"}
 local subtask_title_width = 196
 local untouched_actions = {filter_recipes = true, recipe_factopedia = true}
-
-local function status_index(status)
-  for index, value in ipairs(statuses) do
-    if value == status then return index end
-  end
-  return 1
-end
 
 local function holder(player)
   local frame = player.gui.screen.todo_manager_editor
@@ -76,6 +68,7 @@ local function parent_link(pane, parent)
   local link = common.button(pane, "open_task", {"todo.subtask-of", common.icon_title(parent.title,
     common.target_sprite(parent))}, parent.id, {"todo.subtask-of-help"})
   link.style = "list_box_item"
+  link.style.height = common.button_size
   link.style.maximal_width = 300
   link.style.bottom_margin = 4
 end
@@ -92,11 +85,12 @@ end
 local function subtask_row(list, child)
   local row = list.add{type = "flow", name = "subtask_" .. child.id, direction = "horizontal"}
   row.style.vertical_align = "center"
-  status_buttons.refresh(status_buttons.add(row, child.id, status_buttons.all, 24), child)
+  status_buttons.refresh(status_buttons.add(row, child.id, status_buttons.all), child)
   local title = common.button(row, "open_task", common.icon_title(child.title, common.target_sprite(child)),
     child.id, {"todo.subtask-open-help"})
   title.style = "list_box_item"
   title.style.width = subtask_title_width
+  title.style.height = common.button_size
   title.style.font_color = common.status_colors[child.status]
   local grandchildren = tasks.children(child.id)
   if #grandchildren > 0 then
@@ -114,6 +108,31 @@ local function render_subtasks(section)
   section.add{type = "label", caption = heading, style = "heading_2_label", tooltip = {"todo.subtasks-help"}}
   for _, child in ipairs(children) do subtask_row(section, child) end
   common.button(section, "add_subtask", {"todo.add-subtask"}, section.tags.task_id)
+end
+
+-- The form's status: the same toggles as the list, applied on save. No toggle lit means To do.
+local function refresh_status_field(field)
+  status_buttons.refresh(field.todo_status, {status = field.tags.status})
+  field.todo_status_name.caption = {"todo.status-" .. field.tags.status}
+end
+
+local function status_field(options, status)
+  local field = options.add{type = "flow", name = "todo_status_field", direction = "horizontal", tags = {status = status}}
+  field.style.vertical_align = "center"
+  field.style.width = 144
+  status_buttons.add(field, 0, status_buttons.all, nil, "editor_status")
+  field.add{type = "label", name = "todo_status_name"}
+  refresh_status_field(field)
+end
+
+local function selected_status(pane)
+  return pane.todo_options.todo_status_field.tags.status
+end
+
+local function select_status(pane, status)
+  local field = pane.todo_options.todo_status_field
+  field.tags = {status = status}
+  refresh_status_field(field)
 end
 
 function M.open(player, id, parent_id, back)
@@ -161,17 +180,11 @@ function M.open(player, id, parent_id, back)
   description.word_wrap = true
   description.style.width = 300
   description.style.height = 80
-  local status_items, selected = {}, nil
-  for i, value in ipairs(statuses) do
-    status_items[i] = {"todo.status-" .. value}
-  end
-  selected = status_index(task and task.status)
   local options = pane.add{type = "table", name = "todo_options", column_count = 2}
   options.style.horizontal_spacing = 12
   options.add{type = "label", caption = {"todo.status"}}
   options.add{type = "label", caption = {"todo.priority"}}
-  options.add{type = "drop-down", name = "todo_status", items = status_items, selected_index = selected,
-    tags = {todo_action = "editor_status"}}.style.width = 144
+  status_field(options, task and task.status or "TODO")
   local priorities = {}
   for priority = 0, 3 do priorities[#priorities + 1] = {"todo.priority-" .. priority} end
   options.add{type = "drop-down", name = "todo_priority", items = priorities,
@@ -187,6 +200,7 @@ function M.open(player, id, parent_id, back)
   end
   location_preview.create(pane, "todo_location_inline")
   local actions = pane.add{type = "flow"}
+  actions.style.vertical_align = "center"
   local save = common.button(actions, "save", {"todo.save"})
   save.style = "confirm_button"
   save.style.width = 100
@@ -210,7 +224,7 @@ end
 
 function M.refresh_finish_warning(pane)
   local id = pane.tags.task_id
-  local status = statuses[pane.todo_options.todo_status.selected_index]
+  local status = selected_status(pane)
   local open = id ~= 0 and (status == "DONE" or status == "IGNORED") and #tasks.open_descendants(id) or 0
   pane.todo_finish_warning.caption = open > 0 and {"todo.finish-warning-editor", open} or ""
   pane.todo_finish_warning.visible = open > 0
@@ -265,8 +279,8 @@ function M.rebase(player)
   local pane = holder(player)
   local task = pane and tasks.get(pane.tags.task_id)
   if not task or task.revision == pane.tags.revision then return end
-  local tags, status = pane.tags, pane.todo_options.todo_status
-  if statuses[status.selected_index] == tags.loaded_status then status.selected_index = status_index(task.status) end
+  local tags = pane.tags
+  if selected_status(pane) == tags.loaded_status then select_status(pane, task.status) end
   tags.revision, tags.loaded_status = task.revision, task.status
   pane.tags = tags
   M.refresh_finish_warning(pane)
@@ -401,7 +415,7 @@ function M.save(player)
   end
   local changes = {
     title = pane.todo_title_row.todo_title.text, description = pane.todo_description.text,
-    status = statuses[pane.todo_options.todo_status.selected_index], priority = pane.todo_options.todo_priority.selected_index - 1,
+    status = selected_status(pane), priority = pane.todo_options.todo_priority.selected_index - 1,
     position = tags.position, surface_index = tags.surface_index, production = target
   }
   if pane.todo_planet then changes.surface_scope = pane.todo_planet.tags.values[pane.todo_planet.selected_index] end
@@ -437,8 +451,15 @@ function M.production_changed(player, element)
   elseif action == "filter_recipes" then production_fields.filter_recipes(pane, player)
   elseif action == "queue_ingredient" then production_fields.queue_ingredient(pane, player, element.tags.ingredient_index)
   elseif action == "production_title" then production_fields.title_changed(pane)
-  elseif action == "editor_status" then M.refresh_finish_warning(pane)
   end
+end
+
+function M.pick_status(player, status)
+  local pane = holder(player)
+  if not pane then return end
+  mark_dirty(pane)
+  select_status(pane, selected_status(pane) == status and "TODO" or status)
+  M.refresh_finish_warning(pane)
 end
 
 function M.set_target(player, kind, name)

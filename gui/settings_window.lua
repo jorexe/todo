@@ -17,11 +17,12 @@ function M.open(player)
   common.sprite(header, "close_settings", "close", nil, {"todo.close"})
   local body = frame.add{type = "frame", name = "todo_settings_body", direction = "vertical", style = "inside_shallow_frame"}
   body.style.padding = 16
+  body.add{type = "label", caption = {"todo.panel-settings"}, style = "heading_2_label"}
   body.add{type = "checkbox", name = "todo_panel_visible", caption = {"todo.toggle-panel"}, state = prefs.panel_visible,
     tags = {todo_action = "settings_panel_visible"}}
   body.add{type = "checkbox", name = "todo_panel_locked", caption = {"todo.lock-panel"}, state = prefs.panel_locked == true,
     tooltip = {"todo.lock-panel-help"}, tags = {todo_action = "settings_panel_locked"}}
-  body.add{type = "label", caption = {"todo.panel-width"}, style = "heading_2_label"}
+  body.add{type = "label", caption = {"todo.panel-width"}}
   local maximum = math.max(300, math.floor(player.display_resolution.width / player.display_scale - 48))
   local width = math.max(300, math.min(prefs.panel_width or 380, maximum))
   local slider = body.add{type = "slider", name = "todo_panel_width", minimum_value = 300, maximum_value = math.max(301, maximum),
