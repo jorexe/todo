@@ -24,6 +24,27 @@ function M.preserve_window(player, action)
   return result, err
 end
 
+function M.target_sprite(task)
+  local value = task.production
+  local sprite = value and value.type .. "/" .. value.name
+  return sprite and helpers.is_valid_sprite_path(sprite) and sprite or nil
+end
+
+local function after_icon(title, sprite)
+  local kind, name = sprite:match("^([^/]+)/(.+)$")
+  local head, rest = title:match("^%s*(%b[])%s*(.*)$")
+  if head == "[" .. kind .. "=" .. name .. "]" or head == "[img=" .. sprite .. "]" then return rest end
+end
+
+function M.icon_title(title, sprite)
+  if not sprite or after_icon(title, sprite) then return title end
+  return "[img=" .. sprite .. "] " .. title
+end
+
+function M.plain_title(title, sprite)
+  return sprite and after_icon(title, sprite) or title
+end
+
 function M.tags(action, id)
   return {todo_action = action, task_id = id}
 end

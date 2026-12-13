@@ -240,8 +240,6 @@ function M.clicked(event)
   elseif action == "location_current" then editor.location(player, false)
   elseif action == "location_clear" then editor.location(player, true)
   elseif action == "location_go" then editor.navigate(player)
-  elseif action == "decompose" then
-    if tasks.get(id) then open_editor(player, id) end
   elseif action == "show_factoriopedia" then factopedia.open(player, tasks.get(id))
   elseif action == "show_location" then
     local task = tasks.get(id)

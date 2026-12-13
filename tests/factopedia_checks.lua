@@ -83,7 +83,7 @@ return function(player)
   assert(created.production.type == "recipe" and created.production.recipe == "todo-test-alpha")
   assert(not created.position and not created.surface_index and store.player(player.index).pinned[created.id])
   local row = tree_renderer.rows(player.gui.screen.todo_manager_window.todo_tree)["task_" .. created.id]
-  runtime.clicked{player_index = player.index, element = row.todo_decompose}
+  runtime.clicked{player_index = player.index, element = row.todo_edit}
   local selection = frame()
   pane().todo_description.text = "Brouillon conservé"
   invoke("item", "todo-test-goal")

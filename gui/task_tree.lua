@@ -2,7 +2,6 @@ local tasks = require("scripts.task_manager")
 local store = require("scripts.storage")
 local common = require("gui.common")
 local locations = require("scripts.location_manager")
-local resolver = require("scripts.recipe_resolver")
 local filter = require("scripts.task_filter")
 local M = {}
 local colors = {
@@ -68,9 +67,10 @@ local function empty_caption(player, prefs, compact)
 end
 
 local function caption(task, depth)
+  local title = common.icon_title(task.title, common.target_sprite(task))
   local parent = depth == 0 and task.parent_id and tasks.get(task.parent_id)
-  if not parent then return task.title end
-  return {"", "[color=128,128,128]", parent.title, " ›[/color] ", task.title}
+  if not parent then return title end
+  return {"", "[color=128,128,128]", parent.title, " ›[/color] ", title}
 end
 
 function M.render(parent, player, compact)
@@ -142,7 +142,7 @@ function M.render(parent, player, compact)
     end
     parent.todo_empty.caption = empty_caption(player, prefs, compact)
   end
-  local progress_width, priority_width, locations_visible, production_visible = 0, 0, false, false
+  local progress_width, priority_width, locations_visible = 0, 0, false
   for _, entry in ipairs(entries) do
     local count = counts[entry.task.id]
     if count then
@@ -150,12 +150,11 @@ function M.render(parent, player, compact)
     end
     priority_width = math.max(priority_width, (entry.task.priority or 0) * 7)
     locations_visible = locations_visible or (entry.task.position ~= nil and entry.task.surface_index ~= nil)
-    production_visible = production_visible or entry.task.production ~= nil
   end
   local fixed_width = (compact and 90 or 154)
     + (progress_width > 0 and progress_width + 4 or 0)
     + (priority_width > 0 and priority_width + 4 or 0)
-    + (locations_visible and 32 or 0) + (production_visible and 32 or 0)
+    + (locations_visible and 32 or 0)
   local title_width = math.max(64, parent.style.minimal_width - fixed_width - 24)
   for _, current in ipairs(groups) do current.frame.style.width = parent.style.minimal_width - 12 end
   for _, entry in ipairs(entries) do
@@ -180,9 +179,6 @@ function M.render(parent, player, compact)
       common.sprite(row, "show_location", "map", task.id)
       local location_space = row.add{type = "empty-widget", name = "todo_location_space"}
       location_space.style.width = 28
-      common.sprite(row, "decompose", "change_recipe", task.id, {"todo.details"})
-      local production_space = row.add{type = "empty-widget", name = "todo_production_space"}
-      production_space.style.width = 28
       common.sprite(row, "pin", "track_button", task.id)
       if not compact then
         common.sprite(row, "new_child", "add", task.id, {"todo.new-child"})
@@ -218,13 +214,6 @@ function M.render(parent, player, compact)
     row.todo_location_space.visible = locations_visible and not row.todo_show_location.visible
     row.todo_show_location.tooltip = locations.describe(task)
     row.todo_show_location.enabled = task.surface_index ~= nil and game.surfaces[task.surface_index] ~= nil
-    row.todo_decompose.visible = task.production ~= nil
-    row.todo_production_space.visible = production_visible and task.production == nil
-    if task.production then
-      local target = resolver.prototype(task.production.type, task.production.name)
-      row.todo_decompose.sprite = target and task.production.type .. "/" .. task.production.name or "utility/change_recipe"
-      row.todo_decompose.tooltip = {"", target and target.localised_name or task.production.name, "\n", {"todo.details"}}
-    end
     row.todo_pin.enabled = not tasks.finished(task)
     row.todo_pin.tooltip = {tasks.finished(task) and "todo.pin-finished" or prefs.pinned[task.id] and "todo.unpin" or "todo.pin"}
     row.todo_pin.toggled = prefs.pinned[task.id] == true

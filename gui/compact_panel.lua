@@ -129,7 +129,7 @@ local function render_list(parent, roots, width, pinned)
     row.todo_edit.sprite = target and value.type .. "/" .. value.name or value and "utility/change_recipe"
       or task.status == "DONE" and "utility/check_mark_green" or "utility/side_menu_achievements_icon"
     row.todo_edit.tooltip = {"", task.title, "\n", {"todo.details"}}
-    row.todo_title.caption = task.title
+    row.todo_title.caption = common.plain_title(task.title, common.target_sprite(task))
     row.todo_title.tooltip = {"", task.title, "\n", {"todo.status-" .. task.status},
       task.description ~= "" and "\n" .. task.description or "", "\n", {"todo.details"}}
     row.todo_title.style.font_color = root and task.status == "TODO" and {r = 1, g = 0.84, b = 0.57} or colors[task.status]

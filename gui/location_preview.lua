@@ -10,6 +10,10 @@ function M.create(parent, name)
   local label = panel.add{type = "label", name = "todo_location"}
   label.style.single_line = false
   label.style.maximal_width = 208
+  local hint = panel.add{type = "label", name = "todo_location_hint", caption = {"todo.location-hint"}}
+  hint.style.single_line = false
+  hint.style.maximal_width = 208
+  hint.style.font_color = {r = 0.65, g = 0.65, b = 0.65}
   for _, action in ipairs({"location_go", "location_current", "location_clear"}) do
     local button = common.button(panel, action, {"todo." .. action .. "-label"}, nil,
       {"todo." .. action:gsub("_", "-")})
@@ -37,15 +41,19 @@ function M.refresh(panel, tags, visible)
     end
   else
     view.clear()
-    if visible then
+    if visible and located then
       local placeholder = view.add{type = "sprite", sprite = "utility/map"}
       placeholder.style.size = {64, 64}
       placeholder.style.margin = 24
     end
   end
+  view.visible = located and true or false
   panel.todo_location.caption = locations.describe(tags)
+  panel.todo_location_hint.visible = not located
   panel.todo_location_go.enabled = valid == true
+  panel.todo_location_go.visible = valid == true
   panel.todo_location_clear.enabled = located and true or false
+  panel.todo_location_clear.visible = located and true or false
 end
 
 return M

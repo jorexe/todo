@@ -31,10 +31,24 @@ local function place_button(buttons, kind)
     index = index, tags = common.tags("open")}
 end
 
+local function closest_sprite(chain, first)
+  for index = #chain, first, -1 do
+    local sprite = common.target_sprite(chain[index])
+    if sprite then return sprite end
+  end
+end
+
 local function breadcrumb(chain)
-  local first, last = chain[1].title, chain[#chain].title
-  if #chain == 1 then return first end
-  return first .. separator .. (#chain > 2 and "…" .. separator or "") .. last
+  local root = common.icon_title(chain[1].title, common.target_sprite(chain[1]))
+  if #chain == 1 then return root end
+  local leaf = common.icon_title(chain[#chain].title, closest_sprite(chain, 2))
+  return root .. separator .. (#chain > 2 and "…" .. separator or "") .. leaf
+end
+
+local function button_caption(chain)
+  local caption = breadcrumb(chain)
+  if caption:find("^%s*%[") then return caption end
+  return "[img=utility/list_view] " .. caption
 end
 
 local function full_path(chain)
@@ -43,18 +57,9 @@ local function full_path(chain)
   return table.concat(titles, separator)
 end
 
-local function chain_icon(chain)
-  for index = #chain, 1, -1 do
-    local target = chain[index].production
-    local sprite = target and target.type .. "/" .. target.name
-    if sprite and helpers.is_valid_sprite_path(sprite) then return sprite end
-  end
-  return "utility/list_view"
-end
-
 local function show_task(button, chain)
   local task = chain[#chain]
-  button.caption = "[img=" .. chain_icon(chain) .. "] " .. breadcrumb(chain)
+  button.caption = button_caption(chain)
   button.tooltip = {"todo.top-button-tooltip", full_path(chain), {"todo.status-" .. task.status}, task.title}
   button.tags = common.tags("open", task.id)
   button.style.maximal_width = button_text_width
