@@ -54,6 +54,11 @@ function M.confirm(player)
   return tasks.finish_branch(tags.task_id, tags.status, tags.revision)
 end
 
+function M.task_id(player)
+  local frame = player.gui.screen[window_name]
+  return frame and frame.tags.task_id or nil
+end
+
 function M.origin(player)
   local frame = player.gui.screen[window_name]
   return frame and frame.tags.origin or nil

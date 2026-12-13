@@ -91,6 +91,7 @@ function M.owns(element)
       or element.name == "todo_manager_settings"
       or element.name == "todo_manager_exchange"
       or element.name == "todo_manager_confirm"
+      or element.name == "todo_manager_toast"
       or element.name == "todo_manager_editor"
       or element.name == "todo_manager_production"
       or element.name == "todo_manager_target_picker"

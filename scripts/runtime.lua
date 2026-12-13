@@ -11,6 +11,8 @@ local settings = require("gui.settings_window")
 local exchange_window = require("gui.exchange_window")
 local confirm = require("gui.confirm_window")
 local filter = require("scripts.task_filter")
+local undo = require("scripts.undo")
+local toast = require("gui.toast")
 local M = {}
 local gui_revision = 34
 local finishing = {DONE = true, IGNORED = true}
@@ -21,16 +23,24 @@ local function open_list(player)
   window.open(player)
 end
 
-local function open_editor(player, id, parent_id)
+local function open_editor(player, id, parent_id, back)
   settings.close(player)
   window.close(player)
-  editor.open(player, id, parent_id)
+  editor.open(player, id, parent_id, back)
+end
+
+-- Saving or closing an editor page returns to the page it was opened from, else to the list.
+local function leave_page(player)
+  local back = editor.back(player)
+  local id = table.remove(back)
+  while id and not tasks.get(id) do id = table.remove(back) end
+  if id then open_editor(player, id, nil, back) else open_list(player) end
 end
 
 local function save_editor(player, again)
   local task = editor.save(player)
   if not task then return end
-  if again then open_editor(player, nil, task.parent_id) else open_list(player) end
+  if again then open_editor(player, nil, task.parent_id, editor.back(player)) else leave_page(player) end
   M.refresh()
 end
 
@@ -56,13 +66,22 @@ local function unpin_finished()
   end
 end
 
+local function announce(player, snapshot, id, finished_subtasks)
+  local task = tasks.get(id)
+  if not snapshot or not task or not tasks.finished(task) then return end
+  store.player(player.index).toast = {expires = game.tick + toast.duration, snapshot = snapshot}
+  local chain = tasks.next_chain(filter.planet_hidden(player))
+  toast.show(player, task, finished_subtasks, chain[#chain])
+end
+
 local function change_status(player, task, status, origin)
   if finishing[status] and #tasks.open_descendants(task.id) > 0 then
     confirm.open(player, task, origin, status)
     return
   end
+  local snapshot = finishing[status] and not tasks.finished(task) and undo.capture(task.id)
   local _, err = tasks.update(task.id, {status = status}, task.revision)
-  if err then player.print({"todo.error-" .. err}) end
+  if err then player.print({"todo.error-" .. err}) else announce(player, snapshot, task.id, 0) end
   if origin == "editor" then editor.rebase(player) end
 end
 
@@ -90,8 +109,10 @@ end
 local function finish_dialog(player, confirmed)
   local origin = confirm.origin(player)
   if confirmed then
-    local task, err = confirm.confirm(player)
-    if not task then player.print({"todo.error-" .. err}) end
+    local id = confirm.task_id(player)
+    local snapshot = tasks.get(id) and undo.capture(id)
+    local task, result = confirm.confirm(player)
+    if task then announce(player, snapshot, task.id, result) else player.print({"todo.error-" .. result}) end
   else
     confirm.close(player)
   end
@@ -116,6 +137,8 @@ function M.initialize()
     settings.close(player)
     exchange_window.close(player)
     confirm.close(player)
+    toast.close(player)
+    prefs.toast = nil
     local old_production = player.gui.screen.todo_manager_production
     if old_production then old_production.destroy() end
     local old_picker = player.gui.screen.todo_manager_target_picker
@@ -235,7 +258,23 @@ local function edit_clicked(player, event, id)
 end
 
 local function leave_editor(player, id, parent_id)
-  if editor.can_leave(player) and tasks.get(id or parent_id) then open_editor(player, id, parent_id) end
+  if not editor.can_leave(player) or not tasks.get(id or parent_id) then return end
+  local back, current = editor.back(player), editor.current(player)
+  if id and back[#back] == id then back[#back] = nil elseif current then back[#back + 1] = current end
+  open_editor(player, id, parent_id, back)
+end
+
+local function close_toast(player)
+  store.player(player.index).toast = nil
+  toast.close(player)
+end
+
+local function undo_finish(player)
+  local state = store.player(player.index).toast
+  if state then undo.restore(state.snapshot) end
+  close_toast(player)
+  editor.rebase(player)
+  M.refresh()
 end
 
 local function event_context(event)
@@ -261,7 +300,9 @@ function M.clicked(event)
   elseif action == "confirm_import" then
     if exchange_window.import(player) then open_list(player) M.refresh() end
   elseif action == "close" then window.close(player)
-  elseif action == "close_editor" then open_list(player)
+  elseif action == "close_editor" then leave_page(player)
+  elseif action == "undo_finish" then undo_finish(player)
+  elseif action == "close_toast" then close_toast(player)
   elseif action == "recipe_factopedia" or action == "filter_recipes" or action == "queue_ingredient" then
     editor.production_changed(player, element)
   elseif action == "toggle_panel" then panel.toggle(player)
@@ -297,7 +338,7 @@ function M.clicked(event)
   elseif action == "delete" then editor.request_delete(player, true)
   elseif action == "cancel_delete" then editor.request_delete(player, false)
   elseif action == "confirm_delete" then
-    if editor.delete(player) then open_list(player) M.refresh() end
+    if editor.delete(player) then leave_page(player) M.refresh() end
   elseif action == "location_current" then editor.location(player, false)
   elseif action == "location_clear" then editor.location(player, true)
   elseif action == "location_go" then editor.navigate(player)
@@ -329,7 +370,7 @@ function M.closed(event)
   elseif editor.is_window(event.element) then
     local player = game.get_player(event.player_index)
     if player and not player.gui.screen.todo_manager_delete and not player.gui.screen.todo_manager_confirm then
-      open_list(player)
+      leave_page(player)
     end
   elseif event.element and event.element.valid and event.element.name == "todo_manager_delete" then
     local player = game.get_player(event.player_index)
@@ -386,6 +427,23 @@ function M.translation_tick()
     editor.retry_translation(player)
     titles.retry(player)
   end
+end
+
+function M.toast_tick()
+  M.ensure_ready()
+  for _, player in pairs(game.connected_players) do
+    local state = store.player(player.index).toast
+    if state and game.tick >= state.expires then close_toast(player) end
+  end
+end
+
+function M.finish_next(event)
+  M.ensure_ready()
+  local player = game.get_player(event.player_index)
+  if not player then return end
+  local chain = tasks.next_chain(filter.planet_hidden(player))
+  if #chain == 0 then player.print({"todo.toast-nothing-next"}) return end
+  complete(player, chain[#chain].id, nil)
 end
 
 function M.focus_search(event)

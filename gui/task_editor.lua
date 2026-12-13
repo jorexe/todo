@@ -116,7 +116,7 @@ local function render_subtasks(section)
   common.button(section, "add_subtask", {"todo.add-subtask"}, section.tags.task_id)
 end
 
-function M.open(player, id, parent_id)
+function M.open(player, id, parent_id, back)
   local confirmation = player.gui.screen.todo_manager_delete
   if confirmation then confirmation.destroy() end
   local frame = player.gui.screen.todo_manager_editor
@@ -141,7 +141,8 @@ function M.open(player, id, parent_id)
   prefs.selected_id = task and task.id or nil
   pane.tags = {task_id = task and task.id or 0, revision = task and task.revision or 0,
     position = task and task.position or false, surface_index = task and task.surface_index or false,
-    parent_id = parent_id or false, loaded_status = task and task.status or "TODO", dirty = false}
+    parent_id = parent_id or false, loaded_status = task and task.status or "TODO", dirty = false,
+    back = back or {}}
   parent_link(pane, tasks.get(task and task.parent_id or parent_id or 0))
   pane.add{type = "label", caption = {"todo.field-title"}, style = "heading_2_label"}
   local title_row = pane.add{type = "flow", name = "todo_title_row", direction = "horizontal"}
@@ -239,6 +240,17 @@ local function mark_dirty(pane)
   local tags = pane.tags
   tags.dirty = true
   pane.tags = tags
+end
+
+-- Pages to return to when this one is saved or closed: the editor pages the player came from.
+function M.back(player)
+  local pane = holder(player)
+  return pane and pane.tags.back or {}
+end
+
+function M.current(player)
+  local pane = holder(player)
+  return pane and pane.tags.task_id ~= 0 and pane.tags.task_id or nil
 end
 
 function M.can_leave(player)
@@ -450,7 +462,9 @@ end
 
 function M.reload(player)
   local pane = holder(player)
-  if pane then M.open(player, pane.tags.task_id ~= 0 and pane.tags.task_id or nil, pane.tags.parent_id) end
+  if pane then
+    M.open(player, pane.tags.task_id ~= 0 and pane.tags.task_id or nil, pane.tags.parent_id or nil, pane.tags.back)
+  end
 end
 
 return M

@@ -8,6 +8,7 @@ local shots = {
   {tick = 120, path = "status-editor.png"},
   {tick = 180, path = "status-subtask.png"},
   {tick = 240, path = "status-archive.png"},
+  {tick = 300, path = "status-undo.png"},
 }
 
 local function create(title, player, parent, production, status)
@@ -21,7 +22,7 @@ local function seed(player)
   local circuits = create("Green circuits", player, nil, {type = "item", name = "electronic-circuit", quantity = 100})
   local cable = create("Copper cable", player, circuits, {type = "item", name = "copper-cable", quantity = 300}, "IN_PROGRESS")
   create("Smelt copper", player, cable, nil, "DONE")
-  create("Iron plate belt", player, circuits)
+  storage.capture_belt = create("Iron plate belt", player, circuits).id
   create("Hand-craft furnaces", player, circuits, nil, "DONE")
   create("Old layout", player, circuits, nil, "IGNORED")
   create("Steel plate", player, nil, {type = "item", name = "steel-plate", quantity = 50})
@@ -49,6 +50,10 @@ local function prepare(player, tick)
   elseif tick == 210 then
     runtime.command{player_index = player.index}
     main_window.toggle_archive(player)
+  elseif tick == 270 then
+    main_window.toggle_archive(player)
+    local tree = player.gui.screen.todo_manager_window.todo_tree
+    click(player, tree["branch_" .. storage.capture_root]["task_" .. storage.capture_belt].todo_status.todo_status_DONE)
   end
 end
 
@@ -64,5 +69,5 @@ script.on_nth_tick(1, function(event)
         force_render = true}
     end
   end
-  if tick == 260 then helpers.write_file("capture-done.txt", "OK\n") end
+  if tick == 320 then helpers.write_file("capture-done.txt", "OK\n") end
 end)

@@ -46,9 +46,12 @@ python -I tools/windows.py install                                # back up and 
   `exchange_window`, `confirm_window` (finish a branch as done or ignored), `status_buttons` (the ▶ ✔ ✖ toggles
   used by list rows, reminder rows and the editor's subtask list; action `set_status`, clicking the active one
   resets to To do), `common` (tags, buttons, headers, ownership, title/icon helpers, status colours).
+- `scripts/undo.lua` snapshots a branch (subtasks, task, ancestors, pins) before a finish and restores it;
+  `gui/toast.lua` is the transient "Done: X · Next: Y · Undo" message (`prefs.toast`, expired by `runtime.toast_tick`).
 - `data.lua` also defines the `todo-manager-reorder` sprite (`graphics/reorder.png`, drawn for this fork).
 - The editor tracks unsaved edits in `pane.tags.dirty` and refuses to navigate to another task while dirty;
-  `editor.rebase` adopts automation changes to the edited task after a subtask action.
+  `editor.rebase` adopts automation changes to the edited task after a subtask action. `pane.tags.back` is the
+  stack of editor pages to return to on save/close (`runtime.leave_page`).
 - `integrations/factopedia.lua`: Ctrl+Shift+click task creation from hovered prototypes.
 
 ## Conventions

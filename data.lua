@@ -11,6 +11,11 @@ data:extend{{
   linked_game_control = "focus-search",
   consuming = "none"
 }, {
+  type = "custom-input",
+  name = "todo-manager-finish-next",
+  key_sequence = "CONTROL + SHIFT + D",
+  consuming = "none"
+}, {
   type = "shortcut",
   name = "todo-manager-new-task",
   action = "lua",

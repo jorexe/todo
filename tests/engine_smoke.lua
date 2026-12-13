@@ -530,6 +530,54 @@ local function run_checks()
   click(ignore_dialog.todo_confirm_actions.todo_confirm_finish)
   assert(hub.status == "IGNORED" and another.status == "IGNORED" and done_child.status == "DONE" and frame())
   assert(tasks.delete(hub.id, true))
+  local trip = assert(tasks.create("Trip", player, game.tick, nil, false))
+  local leg = assert(tasks.create("Leg", player, game.tick, trip.id, false))
+  prefs.pinned[leg.id] = true
+  runtime.refresh()
+  local function toast_frame() return player.gui.screen.todo_manager_toast end
+  local function undo_button() return toast_frame().todo_toast_body.todo_undo_finish end
+  click(rows()["task_" .. trip.id].todo_edit)
+  click(pane().todo_subtasks["subtask_" .. leg.id].todo_open_task)
+  assert(pane().tags.task_id == leg.id)
+  click(find(pane(), "todo_save"))
+  assert(edit_frame() and pane().tags.task_id == trip.id, "Saving a subtask opened from its parent returns to the parent")
+  click(pane().todo_subtasks.todo_add_subtask)
+  pane().todo_title_row.todo_title.text = "Second leg"
+  click(find(pane(), "todo_save"))
+  assert(edit_frame() and pane().tags.task_id == trip.id and #tasks.children(trip.id) == 2)
+  click(pane().todo_subtasks["subtask_" .. leg.id].todo_open_task)
+  click(find(edit_frame(), "todo_close_editor"))
+  assert(edit_frame() and pane().tags.task_id == trip.id, "Closing a subtask page returns to the parent")
+  click(find(edit_frame(), "todo_close_editor"))
+  assert(frame() and not edit_frame())
+  click(rows()["task_" .. leg.id].todo_status.todo_status_DONE)
+  assert(leg.status == "DONE" and not prefs.pinned[leg.id] and toast_frame(), "Finishing shows the undo message")
+  click(undo_button())
+  assert(leg.status == "TODO" and prefs.pinned[leg.id] and not toast_frame() and not prefs.toast,
+    "Undo must restore the status and the pins")
+  click(rows()["task_" .. trip.id].todo_status.todo_status_DONE)
+  click(player.gui.screen.todo_manager_confirm.todo_confirm_actions.todo_confirm_finish)
+  assert(trip.status == "DONE" and leg.status == "DONE" and toast_frame())
+  local summary = toast_frame().todo_toast_body.children[2].children[1].caption
+  assert(summary[2][1] == "todo.toast-DONE" and tonumber(summary[3][3][2]) == 2)
+  click(undo_button())
+  assert(trip.status == "TODO" and leg.status == "TODO", "Undo must reopen the whole branch")
+  click(rows()["task_" .. leg.id].todo_status.todo_status_IGNORED)
+  assert(toast_frame() and leg.status == "IGNORED")
+  prefs.toast.expires = game.tick
+  runtime.toast_tick()
+  assert(not toast_frame() and not prefs.toast, "The undo message expires")
+  assert(tasks.update(leg.id, {status = "TODO"}))
+  runtime.refresh()
+  local next_chain = tasks.next_chain(nil)
+  local next_task = next_chain[#next_chain]
+  local status_before = next_task.status
+  runtime.finish_next{player_index = player.index}
+  assert(next_task.status == "DONE" and toast_frame(), "The shortcut must finish the next task")
+  click(undo_button())
+  assert(next_task.status == status_before, "Undo restores the exact previous status")
+  assert(tasks.delete(trip.id, true))
+  runtime.refresh()
   local elsewhere = game.surfaces["todo-test-planet"] or game.create_surface("todo-test-planet")
   prefs.planet_filter = elsewhere.index
   local before_command = store.get().next_id
