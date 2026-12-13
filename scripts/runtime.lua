@@ -9,6 +9,8 @@ local factopedia = require("integrations.factopedia")
 local titles = require("scripts.task_titles")
 local settings = require("gui.settings_window")
 local exchange_window = require("gui.exchange_window")
+local confirm = require("gui.confirm_window")
+local filter = require("scripts.task_filter")
 local M = {}
 local gui_revision = 33
 
@@ -52,9 +54,32 @@ local function unpin_finished()
   end
 end
 
-local function complete(id)
+local function complete(player, id, from_list)
   local task = tasks.get(id)
-  if task and not tasks.finished(task) then tasks.update(id, {status = "DONE"}, task.revision) end
+  if task and not tasks.finished(task) then
+    if #tasks.open_descendants(id) > 0 then
+      confirm.open(player, task, from_list)
+    else
+      tasks.update(id, {status = "DONE"}, task.revision)
+    end
+  end
+  M.refresh()
+end
+
+local function top_frame(element)
+  while element.parent and element.parent.name ~= "screen" do element = element.parent end
+  return element.name
+end
+
+local function finish_dialog(player, confirmed)
+  local back = confirm.returns_to_list(player)
+  if confirmed then
+    local task, err = confirm.confirm(player)
+    if not task then player.print({"todo.error-" .. err}) end
+  else
+    confirm.close(player)
+  end
+  if back then open_list(player) end
   M.refresh()
 end
 
@@ -73,6 +98,7 @@ function M.initialize()
     editor.close(player)
     settings.close(player)
     exchange_window.close(player)
+    confirm.close(player)
     local old_production = player.gui.screen.todo_manager_production
     if old_production then old_production.destroy() end
     local old_picker = player.gui.screen.todo_manager_target_picker
@@ -122,7 +148,8 @@ function M.command(command)
   if not player then return end
   local title = (command.parameter or ""):match("^%s*(.-)%s*$")
   if title == "" then store.player(player.index).archive_view = nil open_list(player) return end
-  local task, err = tasks.create(title, player, game.tick)
+  local scope = filter.surface(player)
+  local task, err = tasks.create(title, player, game.tick, nil, nil, scope and {surface_scope = scope} or nil)
   if not task then player.print({"todo.error-" .. err}) return end
   store.player(player.index).pinned[task.id] = true
   player.print({"todo.created", task.id, task.title})
@@ -182,6 +209,14 @@ local function drop(player, target_id)
   M.refresh()
 end
 
+local function edit_clicked(player, event, id)
+  if not tasks.get(id) then return end
+  local in_list = top_frame(event.element) == "todo_manager_window"
+  if event.button == defines.mouse_button_type.right then complete(player, id, in_list) return end
+  if event.shift and in_list then toggle_move(player, id) return end
+  open_editor(player, id)
+end
+
 local function event_context(event)
   M.ensure_ready()
   local element = event.element
@@ -194,7 +229,7 @@ function M.clicked(event)
   if not player then return end
   local action, id = tags.todo_action, tags.task_id
   if action == "open" then
-    if id and event.button == defines.mouse_button_type.right then complete(id) return end
+    if id and event.button == defines.mouse_button_type.right then complete(player, id, false) return end
     store.player(player.index).archive_view = nil
     open_list(player)
   elseif action == "toggle_archive" then window.toggle_archive(player)
@@ -214,8 +249,9 @@ function M.clicked(event)
   elseif action == "narrow_panel" then panel.change_width(player, -64)
   elseif action == "widen_panel" then panel.change_width(player, 64)
   elseif action == "new" then open_editor(player)
-  elseif action == "edit" then
-    if tasks.get(id) then open_editor(player, id) end
+  elseif action == "edit" then edit_clicked(player, event, id)
+  elseif action == "cancel_finish" then finish_dialog(player, false)
+  elseif action == "confirm_finish" then finish_dialog(player, true)
   elseif action == "new_child" then
     if tasks.get(id) then open_editor(player, nil, id) end
   elseif action == "collapse" then
@@ -226,6 +262,7 @@ function M.clicked(event)
     if tasks.get(id) and not tasks.finished(tasks.get(id)) then
       local prefs = store.player(player.index)
       prefs.pinned[id] = not prefs.pinned[id] or nil
+      if prefs.pinned[id] then prefs.panel_visible = true end
       render(player)
     end
   elseif action == "move" then toggle_move(player, id)
@@ -256,11 +293,12 @@ function M.checked(event)
   local player, element, tags = event_context(event)
   if not player then return end
   if tags.todo_action == "delete_mode" then editor.delete_mode(player, element) return end
-  if tags.todo_action == "settings_panel_visible" or tags.todo_action == "settings_panel_locked" then settings.changed(player, element) return end
+  if type(tags.todo_action) == "string" and tags.todo_action:find("^settings_") then settings.changed(player, element) return end
   if tags.todo_action ~= "done" then return end
   local task = tasks.get(tags.task_id)
   if not task then M.refresh() return end
-  local _, err = tasks.update(task.id, {status = element.state and "DONE" or "TODO"}, task.revision)
+  if element.state then complete(player, task.id, top_frame(element) == "todo_manager_window") return end
+  local _, err = tasks.update(task.id, {status = "TODO"}, task.revision)
   if err then editor.error(player, err) end
   M.refresh()
 end
@@ -283,6 +321,9 @@ function M.closed(event)
   elseif exchange_window.is_window(event.element) then
     local player = game.get_player(event.player_index)
     if player then exchange_window.close(player) settings.open(player) end
+  elseif confirm.is_window(event.element) then
+    local player = game.get_player(event.player_index)
+    if player then finish_dialog(player, false) end
   end
 end
 

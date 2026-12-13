@@ -20,6 +20,8 @@ return function(player)
   assert(store.initialize() == migrated and migrated.tasks[7].revision == 1)
   storage.todo_manager = nil
   store.initialize()
+  assert(store.get().automation.parents_progress and not store.get().automation.parents_done)
+  store.get().automation = {}
   local prefs = store.player(player.index)
   assert(prefs.panel_visible and next(prefs.pinned) == nil and next(prefs.collapsed) == nil)
   local parent = assert(tasks.create("Root", player, game.tick, nil, false))
@@ -188,6 +190,26 @@ return function(player)
   end
   assert(tasks.delete(first_deep_child.id, true))
   assert(not tasks.get(first_deep_child.id) and not tasks.get(tip.id))
+  local auto_root = assert(tasks.create("Auto root", player, game.tick, nil, false))
+  local auto_a = assert(tasks.create("Auto A", player, game.tick, auto_root.id, false))
+  local auto_b = assert(tasks.create("Auto B", player, game.tick, auto_root.id, false))
+  local auto_leaf = assert(tasks.create("Auto leaf", player, game.tick, auto_b.id, false))
+  store.get().automation = {parents_progress = true}
+  assert(tasks.update(auto_a.id, {status = "DONE"}))
+  assert(auto_root.status == "IN_PROGRESS", "Finishing a subtask must start its parent")
+  assert(tasks.update(auto_leaf.id, {status = "IN_PROGRESS"}) and auto_b.status == "IN_PROGRESS")
+  store.get().automation = {parents_progress = true, parents_done = true}
+  assert(tasks.update(auto_leaf.id, {status = "DONE"}))
+  assert(auto_b.status == "DONE" and auto_root.status == "DONE", "The last subtask must finish parents up the tree")
+  assert(tasks.update(auto_a.id, {status = "TODO"}) and auto_root.status == "IN_PROGRESS", "Reopening must reopen the parent")
+  store.get().automation = {}
+  assert(tasks.update(auto_root.id, {status = "TODO"}) and tasks.update(auto_b.id, {status = "TODO"}))
+  local open = tasks.open_descendants(auto_root.id)
+  assert(#open == 2 and auto_leaf.status == "DONE")
+  invalid, reason = tasks.finish_branch(auto_root.id, "DONE", auto_root.revision - 1)
+  assert(not invalid and reason == "conflict" and auto_a.status == "TODO")
+  local finished, closed = tasks.finish_branch(auto_root.id, "DONE", auto_root.revision)
+  assert(finished and closed == 2 and auto_a.status == "DONE" and auto_b.status == "DONE" and auto_root.status == "DONE")
   local plan = assert(tasks.create("Plan root", player, game.tick, nil, false,
     {description = "Notes [item=iron-plate]", priority = 2, production = {type = "item", name = "iron-plate", quantity = 10}}))
   assert(tasks.create("Plan step", player, game.tick, plan.id, false, {status = "DONE"}))

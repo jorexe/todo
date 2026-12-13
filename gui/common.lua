@@ -45,6 +45,10 @@ function M.plain_title(title, sprite)
   return sprite and after_icon(title, sprite) or title
 end
 
+function M.status_marker(task)
+  return task.status == "IN_PROGRESS" and "[color=255,191,64]▶[/color] " or ""
+end
+
 function M.tags(action, id)
   return {todo_action = action, task_id = id}
 end
@@ -83,6 +87,7 @@ function M.owns(element)
       or element.name == "todo_manager_delete"
       or element.name == "todo_manager_settings"
       or element.name == "todo_manager_exchange"
+      or element.name == "todo_manager_confirm"
       or element.name == "todo_manager_editor"
       or element.name == "todo_manager_production"
       or element.name == "todo_manager_target_picker"

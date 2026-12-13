@@ -34,6 +34,7 @@ end
 
 script.on_init(function()
   runtime.initialize()
+  store.get().automation = {}
   local player = {index = 1, name = "Fixture", position = {x = 12, y = 34}, surface = game.surfaces[1]}
   local root = assert(tasks.create("Persistence fixture", player, game.tick))
   local child = assert(tasks.create("Saved child", player, game.tick, root.id, false))
@@ -116,7 +117,7 @@ local function run_checks()
   assert(peer.valid and peer.parent == open_button.parent and open_button.valid)
   peer.destroy()
   click(open_button)
-  click(find(frame(), "todo_toggle_panel"))
+  panel_renderer.toggle(player)
   assert(panel() and prefs.panel_visible)
   local _, reminder_order = panel_renderer.rows(panel().todo_panel_tree)
   assert(#reminder_order == 1 and not reminder_rows().task_2, "Unpinned children must stay out of the reminder")
@@ -139,7 +140,8 @@ local function run_checks()
   local reminder = panel()
   check_header(frame())
   assert(find(frame(), "todo_new").sprite == "utility/add_white")
-  assert(find(frame(), "todo_toggle_panel").sprite == "utility/track_button_white")
+  assert(not frame().children[1].todo_toggle_panel and find(frame(), "todo_toggle_archive").type == "button")
+  assert(find(frame(), "todo_toggle_archive").caption[1] == "todo.archive-button")
   check_header(reminder)
   local revision = tasks.get(1).revision
   assert(panel_renderer.rows(reminder.todo_panel_tree).task_1.todo_edit.sprite == "item/todo-test-goal")
@@ -215,7 +217,8 @@ local function run_checks()
     for _, element in ipairs(row.children) do
       assert(element.type ~= "checkbox")
       if element.type == "sprite-button" then
-        assert(element.tags.todo_action == "show_location" or element.tags.todo_action == "edit")
+        assert(element.tags.todo_action == "show_location" or element.tags.todo_action == "edit"
+          or element.tags.todo_action == "pin")
       elseif element.name == "todo_title" then
         assert(element.tags.todo_action == "edit" and not element.ignored_by_interaction)
       else assert(not element.tags.todo_action) end
@@ -424,6 +427,68 @@ local function run_checks()
   click(find(edit_frame(), "todo_close_editor"))
   assert(tasks.delete(quick_one.id) and tasks.delete(quick_two.id))
   runtime.refresh()
+  local branch_root = assert(tasks.create("Branch root", player, game.tick, nil, false))
+  local branch_child = assert(tasks.create("Branch child", player, game.tick, branch_root.id, false))
+  runtime.refresh()
+  local function tick_done(id)
+    local box = rows()["task_" .. id].todo_done
+    box.state = true
+    runtime.checked{player_index = player.index, element = box}
+  end
+  tick_done(branch_root.id)
+  local dialog = player.gui.screen.todo_manager_confirm
+  assert(dialog and branch_root.status == "TODO", "Ticking a parent with open subtasks must ask first")
+  click(dialog.todo_confirm_actions.todo_cancel_finish)
+  assert(not player.gui.screen.todo_manager_confirm and frame() and branch_root.status == "TODO")
+  assert(not rows()["task_" .. branch_root.id].todo_done.state)
+  tick_done(branch_root.id)
+  click(player.gui.screen.todo_manager_confirm.todo_confirm_actions.todo_confirm_finish)
+  assert(branch_root.status == "DONE" and branch_child.status == "DONE" and frame())
+  assert(tonumber(find(frame(), "todo_toggle_archive").caption[2]) >= 2, "The archive button counts finished tasks")
+  assert(tasks.update(branch_root.id, {status = "TODO"}))
+  runtime.refresh()
+  runtime.clicked{player_index = player.index, element = rows()["task_" .. branch_root.id].todo_edit,
+    button = defines.mouse_button_type.right}
+  assert(branch_root.status == "DONE" and not edit_frame(), "Right-click on a title must complete it")
+  assert(tasks.delete(branch_root.id, true))
+  runtime.refresh()
+  runtime.clicked{player_index = player.index, element = rows()["task_" .. ui_task.id].todo_edit,
+    button = defines.mouse_button_type.left, shift = true}
+  assert(prefs.moving_id == ui_task.id and not edit_frame(), "Shift+click on a title must pick it up")
+  click(rows()["task_" .. ui_task.id].todo_edit)
+  assert(not prefs.moving_id)
+  local pin_task = assert(tasks.create("Pin me", player, game.tick, nil, false))
+  prefs.panel_visible = false
+  runtime.refresh()
+  click(rows()["task_" .. pin_task.id].todo_pin)
+  assert(prefs.pinned[pin_task.id] and prefs.panel_visible and panel(), "Pinning must show the pinned-tasks panel")
+  click(reminder_rows()["task_" .. pin_task.id].todo_pin)
+  assert(not prefs.pinned[pin_task.id], "The reminder must offer an unpin button")
+  prefs.pinned[pin_task.id] = true
+  panel_renderer.render(player)
+  runtime.clicked{player_index = player.index, element = reminder_rows()["task_" .. pin_task.id].todo_title,
+    button = defines.mouse_button_type.right}
+  assert(pin_task.status == "DONE" and not prefs.pinned[pin_task.id], "Right-click in the reminder must complete")
+  assert(tasks.delete(pin_task.id))
+  local editor_root = assert(tasks.create("Editor root", player, game.tick, nil, false))
+  local editor_child = assert(tasks.create("Editor child", player, game.tick, editor_root.id, false))
+  runtime.refresh()
+  click(rows()["task_" .. editor_root.id].todo_edit)
+  assert(not pane().todo_finish_warning.visible)
+  pane().todo_options.todo_status.selected_index = 3
+  runtime.production_changed{player_index = player.index, element = pane().todo_options.todo_status}
+  assert(pane().todo_finish_warning.visible and tonumber(pane().todo_finish_warning.caption[2]) == 1)
+  click(find(pane(), "todo_save"))
+  assert(editor_root.status == "DONE" and editor_child.status == "DONE", "Saving Done must finish open subtasks")
+  assert(tasks.delete(editor_root.id, true))
+  local elsewhere = game.surfaces["todo-test-planet"] or game.create_surface("todo-test-planet")
+  prefs.planet_filter = elsewhere.index
+  local before_command = store.get().next_id
+  runtime.command{player_index = player.index, parameter = "Planned elsewhere"}
+  assert(tasks.get(before_command).surface_scope == elsewhere.index, "New goals must follow the planet filter")
+  assert(tasks.delete(before_command))
+  prefs.planet_filter = nil
+  runtime.refresh()
   local root_order = tasks.children(nil)
   local first_root, ui_position = root_order[1], nil
   for position, task in ipairs(root_order) do if task.id == ui_task.id then ui_position = position end end
@@ -438,7 +503,7 @@ local function run_checks()
   assert(not prefs.moving_id and frame() and not edit_frame())
   assert(tasks.children(nil)[1].id == ui_task.id and tasks.children(nil)[2].id == first_root.id)
   assert(rows()["task_" .. child.id].todo_edit.enabled and rows()["task_" .. child.id].todo_edit.tags.todo_action == "edit")
-  assert(rows()["task_" .. first_root.id].todo_move.sprite == "utility/reassign")
+  assert(rows()["task_" .. first_root.id].todo_move.sprite == "utility/move_tag")
   click(rows()["task_" .. ui_task.id].todo_move)
   click(rows()["task_" .. ui_task.id].todo_move)
   assert(not prefs.moving_id and tasks.children(nil)[1].id == ui_task.id)
@@ -598,9 +663,9 @@ local function run_checks()
   panel().location = {x = 42, y = 99}
   runtime.moved{player_index = player.index, element = panel()}
   assert(prefs.panel_location.x == 42 and prefs.panel_location.y == 99)
-  click(find(frame(), "todo_toggle_panel"))
+  panel_renderer.toggle(player)
   assert(not panel() and not prefs.panel_visible)
-  click(find(frame(), "todo_toggle_panel"))
+  panel_renderer.toggle(player)
   assert(panel().location.x == 42 and panel().location.y == 99)
   local other = store.player(987654)
   assert(other.panel_visible and not other.pinned[root.id] and not other.collapsed[1])

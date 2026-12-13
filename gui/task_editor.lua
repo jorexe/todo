@@ -5,6 +5,7 @@ local common = require("gui.common")
 local production_fields = require("gui.production_fields")
 local location_preview = require("gui.location_preview")
 local production = require("scripts.production_manager")
+local filter = require("scripts.task_filter")
 local M = {}
 local statuses = {"TODO", "IN_PROGRESS", "DONE", "IGNORED"}
 
@@ -49,7 +50,7 @@ end
 
 local function planet_field(pane, player, task)
   local values, items, selected = {false}, {{"todo.planet-any"}}, 1
-  local scope = task and task.surface_scope or (not task and player.surface.index) or nil
+  local scope = task and task.surface_scope or (not task and (filter.surface(player) or player.surface.index)) or nil
   for _, surface in ipairs(locations.planets()) do
     values[#values + 1] = surface.index
     items[#items + 1] = locations.surface_name(surface)
@@ -69,10 +70,6 @@ function M.open(player, id, parent_id)
     local header = common.header(frame, {id and "todo.details" or "todo.new"})
     header.name = "todo_editor_header"
     header.children[1].name = "todo_editor_heading"
-    local filter = common.sprite(header, "filter_recipes", "side_menu_tutorials_icon", nil, {"factoriopedia.show-unresearched"})
-    filter.style = "frame_action_button"
-    filter.style.size = {28, 28}
-    filter.style.padding = 0
     common.sprite(header, "close_editor", "close", nil, {"todo.cancel"})
     local body = frame.add{type = "flow", name = "todo_body", direction = "horizontal"}
     body.style.horizontal_spacing = 12
@@ -98,6 +95,9 @@ function M.open(player, id, parent_id)
   title_row.style.vertical_align = "center"
   title_row.add{type = "choose-elem-button", name = "todo_choose_target", elem_type = "signal",
     tooltip = {"todo.target-choose-help"}, tags = {todo_action = "production_target"}}
+  local keys = pane.add{type = "label", caption = {"todo.title-keys-hint"}}
+  keys.style.font_color = {r = 0.6, g = 0.6, b = 0.6}
+  keys.style.font = "default-small"
   production_fields.render(pane, task and task.production or false, player)
   local description = field(pane, "todo.description", {type = "text-box", name = "todo_description",
     text = task and task.description or "", icon_selector = true})
@@ -113,13 +113,18 @@ function M.open(player, id, parent_id)
   options.style.horizontal_spacing = 12
   options.add{type = "label", caption = {"todo.status"}}
   options.add{type = "label", caption = {"todo.priority"}}
-  options.add{type = "drop-down", name = "todo_status", items = status_items, selected_index = selected}.style.width = 144
+  options.add{type = "drop-down", name = "todo_status", items = status_items, selected_index = selected,
+    tags = {todo_action = "editor_status"}}.style.width = 144
   local priorities = {}
   for priority = 0, 3 do priorities[#priorities + 1] = {"todo.priority-" .. priority} end
   options.add{type = "drop-down", name = "todo_priority", items = priorities,
     selected_index = (task and task.priority or 0) + 1}.style.width = 144
   if not (task and task.parent_id) and not parent_id then planet_field(pane, player, task) end
-  if task then
+  local warning = pane.add{type = "label", name = "todo_finish_warning", caption = ""}
+  warning.style.font_color = {r = 1, g = 0.75, b = 0.25}
+  warning.style.single_line = false
+  warning.style.maximal_width = 300
+  if task and game.is_multiplayer() then
     local author = pane.add{type = "label", caption = {"todo.author", task.creator_name, task.created_at}}
     author.style.font_color = {r = 0.65, g = 0.65, b = 0.65}
   end
@@ -127,17 +132,26 @@ function M.open(player, id, parent_id)
   local actions = pane.add{type = "flow"}
   local save = common.button(actions, "save", {"todo.save"})
   save.style = "confirm_button"
-  save.style.width = 140
-  common.sprite(actions, "save_new", "add", nil, {"todo.save-new-help"})
-  common.button(actions, "reload_editor", {"todo.reload"}, nil, {"todo.reload-help"}).style.width = 90
+  save.style.width = 100
+  common.button(actions, "save_new", {"todo.save-new"}, nil, {"todo.save-new-help"}).style.width = 110
+  common.button(actions, "reload_editor", {"todo.reload"}, nil, {"todo.reload-help"}).style.width = 76
   if task then common.sprite(actions, "delete", "trash", task.id, {"todo.delete-help"}) end
   local error_label = pane.add{type = "label", name = "todo_error", caption = ""}
   error_label.style.font_color = {r = 1, g = 0.35, b = 0.25}
   error_label.style.single_line = false
   error_label.style.maximal_width = 310
+  M.refresh_finish_warning(pane)
   M.resize(player)
   frame.visible = true
   player.opened = frame
+end
+
+function M.refresh_finish_warning(pane)
+  local id = pane.tags.task_id
+  local status = statuses[pane.todo_options.todo_status.selected_index]
+  local open = id ~= 0 and (status == "DONE" or status == "IGNORED") and #tasks.open_descendants(id) or 0
+  pane.todo_finish_warning.caption = open > 0 and {"todo.finish-warning-editor", open} or ""
+  pane.todo_finish_warning.visible = open > 0
 end
 
 function M.error(player, code)
@@ -287,6 +301,7 @@ function M.save(player)
     task, err = tasks.update(tags.task_id, changes, tags.revision)
   end
   if not task then M.error(player, err) return nil end
+  if tags.task_id ~= 0 and tasks.finished(task) then tasks.finish_descendants(task.id, task.status) end
   if tags.task_id == 0 and not tasks.finished(task) then store.player(player.index).pinned[task.id] = true end
   if #selected > 0 then
     local children, expand_error = production.expand(task.id, selected, player, game.tick, task.revision)
@@ -310,6 +325,7 @@ function M.production_changed(player, element)
   elseif action == "filter_recipes" then production_fields.filter_recipes(pane, player)
   elseif action == "queue_ingredient" then production_fields.queue_ingredient(pane, player, element.tags.ingredient_index)
   elseif action == "production_title" then production_fields.title_changed(pane)
+  elseif action == "editor_status" then M.refresh_finish_warning(pane)
   end
 end
 

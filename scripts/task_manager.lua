@@ -162,10 +162,65 @@ apply_changes = function(task, changes, expected_revision)
   return task
 end
 
+local function started(id)
+  for _, child in pairs(store.get().tasks) do
+    if child.parent_id == id and (child.status == "IN_PROGRESS" or child.status == "DONE") then return true end
+  end
+  return false
+end
+
+local function parent_status(parent, options)
+  if parent.status == "IGNORED" then return nil end
+  local done, total = M.progress(parent.id)
+  local complete = total > 0 and done == total
+  if options.parents_done and complete then return "DONE" end
+  if options.parents_done and parent.status == "DONE" and not complete then
+    return options.parents_progress and "IN_PROGRESS" or "TODO"
+  end
+  if options.parents_progress and parent.status == "TODO" and started(parent.id) then return "IN_PROGRESS" end
+end
+
+local function propagate(parent_id)
+  local options = store.get().automation or {}
+  local parent = parent_id and M.get(parent_id)
+  while parent do
+    local status = parent_status(parent, options)
+    if not status or status == parent.status then return end
+    apply_changes(parent, {status = status})
+    parent = parent.parent_id and M.get(parent.parent_id)
+  end
+end
+
 function M.update(id, changes, expected_revision)
   local task = M.get(id)
   if not task then return nil, "missing" end
-  return apply_changes(task, changes, expected_revision)
+  local status = task.status
+  local updated, err = apply_changes(task, changes, expected_revision)
+  if updated and updated.status ~= status then propagate(updated.parent_id) end
+  return updated, err
+end
+
+function M.open_descendants(id)
+  local result = {}
+  for _, entry in ipairs(M.tree({}, {id})) do
+    if entry.task.id ~= id and not M.finished(entry.task) then result[#result + 1] = entry.task end
+  end
+  return result
+end
+
+function M.finish_descendants(id, status)
+  local open = M.open_descendants(id)
+  for _, child in ipairs(open) do apply_changes(child, {status = status}) end
+  return #open
+end
+
+function M.finish_branch(id, status, expected_revision)
+  local task = M.get(id)
+  if not task then return nil, "missing" end
+  if expected_revision and task.revision ~= expected_revision then return nil, "conflict" end
+  local count = M.finish_descendants(id, status)
+  local updated, err = M.update(id, {status = status})
+  return updated, err or count
 end
 
 function M.children(parent_id)

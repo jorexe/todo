@@ -104,6 +104,19 @@ local function refresh_toolbar(toolbar, player)
   planets.visible = #values > 3 or current ~= "all"
 end
 
+local function finished_count()
+  local count = 0
+  for _, task in pairs(store.get().tasks) do if tasks.finished(task) then count = count + 1 end end
+  return count
+end
+
+local function refresh_archive_button(frame, player)
+  local button = frame.children[1].todo_toggle_archive
+  if not button then return end
+  button.caption = store.player(player.index).archive_view and {"todo.back-to-list"}
+    or {"todo.archive-button", finished_count()}
+end
+
 local function build_toolbar(frame, player)
   local toolbar = frame.add{type = "flow", name = "todo_toolbar", direction = "horizontal"}
   toolbar.style.vertical_align = "center"
@@ -125,6 +138,7 @@ function M.render(player)
       return
     end
     refresh_toolbar(frame.todo_toolbar, player)
+    refresh_archive_button(frame, player)
     M.resize(player)
   end
 end
@@ -153,9 +167,12 @@ function M.open(player)
     local archive = store.player(player.index).archive_view == true
     local header = common.header(frame, {archive and "todo.archive-title" or "todo.title"})
     common.sprite(header, "new", "add", nil, {"todo.new-help"})
-    common.sprite(header, "toggle_archive", "check_mark_white", nil,
-      {archive and "todo.show-active" or "todo.show-archive"}).toggled = archive
-    common.sprite(header, "toggle_panel", "track_button", nil, {"todo.toggle-panel"})
+    local archive_button = common.button(header, "toggle_archive", "", nil,
+      {archive and "todo.show-active" or "todo.show-archive"})
+    archive_button.style.height = 28
+    archive_button.style.padding = {0, 8}
+    archive_button.style.font = "default-semibold"
+    archive_button.toggled = archive
     common.sprite(header, "open_settings", "side_menu_menu_icon", nil, {"todo.settings"})
     common.sprite(header, "close", "close", nil, {"todo.close"})
     build_toolbar(frame, player)

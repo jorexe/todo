@@ -24,6 +24,7 @@ function M.initialize()
   end
   state.next_id = math.max(state.next_id, highest_id + 1)
   for index, value in pairs(state.players) do state.players[index] = preferences(value) end
+  state.automation = state.automation or {parents_progress = true, parents_done = false}
   state.schema_version = 3
   return state
 end

@@ -6,7 +6,7 @@ local filter = require("scripts.task_filter")
 local M = {}
 local colors = {
   TODO = {r = 0.95, g = 0.95, b = 0.95},
-  IN_PROGRESS = {r = 1, g = 0.75, b = 0.25},
+  IN_PROGRESS = {r = 0.95, g = 0.95, b = 0.95},
   DONE = {r = 0.4, g = 0.85, b = 0.4},
   IGNORED = {r = 0.55, g = 0.55, b = 0.55}
 }
@@ -30,6 +30,16 @@ local function moving_state(prefs)
   return moving, positions
 end
 
+local listed_finished = 10
+
+local function finished_list(count)
+  if not count or #count.finished == 0 then return "" end
+  local lines = {}
+  for index = 1, math.min(#count.finished, listed_finished) do lines[index] = "• " .. count.finished[index] end
+  if #count.finished > listed_finished then lines[#lines + 1] = "…" end
+  return "\n" .. table.concat(lines, "\n")
+end
+
 local function refresh_move(row, task, moving, positions)
   local button, title = row.todo_move, row.todo_edit
   local target = moving and moving.id ~= task.id and positions[task.id]
@@ -40,7 +50,7 @@ local function refresh_move(row, task, moving, positions)
   button.enabled = not moving or positions[task.id] ~= nil
   button.toggled = moving and moving.id == task.id or false
   local above = target and target < positions[moving.id]
-  button.sprite = "utility/" .. (not target and "reassign" or above and "hint_arrow_up" or "hint_arrow_down")
+  button.sprite = "utility/" .. (not target and "move_tag" or above and "hint_arrow_up" or "hint_arrow_down")
   button.tooltip = {not target and (moving and "todo.move-cancel" or "todo.move-help")
     or above and "todo.move-above" or "todo.move-below"}
 end
@@ -67,7 +77,7 @@ local function empty_caption(player, prefs, compact)
 end
 
 local function caption(task, depth)
-  local title = common.icon_title(task.title, common.target_sprite(task))
+  local title = common.status_marker(task) .. common.icon_title(task.title, common.target_sprite(task))
   local parent = depth == 0 and task.parent_id and tasks.get(task.parent_id)
   if not parent then return title end
   return {"", "[color=128,128,128]", parent.title, " ›[/color] ", title}
@@ -127,10 +137,11 @@ function M.render(parent, player, compact)
   local counts = {}
   for _, task in ipairs(tasks.list()) do
     if task.parent_id then
-      local count = counts[task.parent_id] or {children = 0, done = 0, total = 0}
+      local count = counts[task.parent_id] or {children = 0, done = 0, total = 0, finished = {}}
       count.children = count.children + 1
       if task.status ~= "IGNORED" then count.total = count.total + 1 end
       if task.status == "DONE" then count.done = count.done + 1 end
+      if tasks.finished(task) then count.finished[#count.finished + 1] = task.title end
       counts[task.parent_id] = count
     end
   end
@@ -164,7 +175,7 @@ function M.render(parent, player, compact)
       row = entry.group.frame.add{type = "flow", direction = "horizontal", name = "task_" .. task.id,
         tags = {depth = entry.depth}}
       row.style.vertical_align = "center"
-      if not compact then common.sprite(row, "move", "reassign", task.id) end
+      if not compact then common.sprite(row, "move", "move_tag", task.id) end
       row.add{type = "empty-widget", name = "todo_indent"}
       common.sprite(row, "collapse", "collapse", task.id, {"todo.toggle-branch"})
       local branch_space = row.add{type = "empty-widget", name = "todo_branch_space"}
@@ -199,7 +210,7 @@ function M.render(parent, player, compact)
     row.todo_collapse.visible = has_children
     row.todo_branch_space.visible = not has_children
     row.todo_done.state = task.status == "DONE"
-    row.todo_done.tooltip = {"todo.status-" .. task.status}
+    row.todo_done.tooltip = prefs.archive_view and {"todo.reopen-help"} or {"todo.status-" .. task.status}
     row.todo_edit.caption = caption(task, entry.depth)
     row.todo_edit.tooltip = {"todo.task-tooltip", task.id, task.title, {"todo.status-" .. task.status}, entry.depth}
     row.todo_edit.style.font_color = colors[task.status]
@@ -208,13 +219,14 @@ function M.render(parent, player, compact)
     row.todo_priority_label.visible = priority_width > 0
     row.todo_progress.caption = count and count.done .. "/" .. count.total or ""
     row.todo_progress.visible = progress_width > 0
-    row.todo_progress.tooltip = count and {"", count.done .. "/" .. count.total, "\n", {"todo.progress-help"}}
-      or {"todo.progress-help"}
+    row.todo_progress.tooltip = count and {"", count.done .. "/" .. count.total, "\n", {"todo.progress-help"},
+      #count.finished > 0 and {"", "\n\n", {"todo.progress-finished"}} or "", finished_list(count)} or {"todo.progress-help"}
     row.todo_show_location.visible = task.position ~= nil and task.surface_index ~= nil
     row.todo_location_space.visible = locations_visible and not row.todo_show_location.visible
     row.todo_show_location.tooltip = locations.describe(task)
     row.todo_show_location.enabled = task.surface_index ~= nil and game.surfaces[task.surface_index] ~= nil
     row.todo_pin.enabled = not tasks.finished(task)
+    row.todo_pin.visible = not prefs.archive_view
     row.todo_pin.tooltip = {tasks.finished(task) and "todo.pin-finished" or prefs.pinned[task.id] and "todo.unpin" or "todo.pin"}
     row.todo_pin.toggled = prefs.pinned[task.id] == true
     if not compact then

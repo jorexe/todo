@@ -31,8 +31,9 @@ end
 
 function M.refresh_info(pane)
   local row = M.element(pane).todo_recipe_row
-  row.todo_recipe_info.visible = row.visible and tasks.has_children(pane.tags.task_id)
-  row.todo_recipe.style.width = row.todo_recipe_info.visible and 218 or 238
+  local children = row.visible and tasks.has_children(pane.tags.task_id)
+  row.todo_recipe.tooltip = children and {"todo.production-children-unchanged"} or ""
+  row.todo_recipe.style.width = 238
 end
 
 function M.refresh(pane, player)
@@ -72,7 +73,7 @@ function M.refresh(pane, player)
   recipe_row.todo_recipe.items = labels
   recipe_row.todo_recipe.selected_index = selected
   recipe_row.visible = value ~= false and value ~= nil and value.type ~= "recipe" and (#candidates > 1 or #names > 2)
-  local filter = pane.parent.parent.todo_editor_header.todo_filter_recipes
+  local filter = fields.todo_target_header.todo_filter_recipes
   filter.visible = value ~= false and value ~= nil and value.type ~= "recipe" and #candidates > 0
   filter.toggled = show_locked
   M.refresh_info(pane)
@@ -84,7 +85,8 @@ function M.refresh(pane, player)
   fields.todo_ingredient_heading.todo_ingredient_count.caption = plan and {"todo.production-ingredients", #plan.ingredients} or ""
   recipe_row.todo_recipe_factopedia.enabled = plan ~= nil
   fields.todo_target_header.todo_recipe_factopedia.visible = not recipe_row.visible and plan ~= nil
-  fields.todo_target_header.todo_target_name.style.width = recipe_row.visible and 270 or 234
+  local header_buttons = (fields.todo_target_header.todo_recipe_factopedia.visible and 1 or 0) + (filter.visible and 1 or 0)
+  fields.todo_target_header.todo_target_name.style.width = 270 - header_buttons * 36
   fields.todo_plan_error.caption = err and {"todo.error-" .. err} or ""
   local list = fields.todo_ingredients
   local queued = {}
@@ -138,7 +140,7 @@ function M.render(pane, value, player)
   if existing then existing.destroy() end
   local parent = host(pane, player)
   local fields = parent.add{type = "frame", name = "todo_production", direction = "vertical", style = "inside_shallow_frame",
-    index = parent == pane and 3 or nil}
+    index = parent == pane and 4 or nil}
   fields.style.width = 300
   fields.style.padding = 12
   local heading = fields.add{type = "flow", name = "todo_target_header", direction = "horizontal"}
@@ -147,12 +149,12 @@ function M.render(pane, value, player)
   label.style.single_line = false
   label.style.width = 270
   common.sprite(heading, "recipe_factopedia", "side_menu_factoriopedia_icon", nil, {"todo.open-recipe-factopedia"})
+  common.sprite(heading, "filter_recipes", "side_menu_tutorials_icon", nil, {"todo.show-locked-help"})
   local recipe_row = fields.add{type = "flow", name = "todo_recipe_row", direction = "horizontal"}
   recipe_row.style.vertical_align = "center"
   local recipes = recipe_row.add{type = "drop-down", name = "todo_recipe", items = {{"todo.production-choose-recipe"}}, selected_index = 1,
     tags = {todo_action = "production_recipe"}}
   recipes.style.width = 238
-  recipe_row.add{type = "label", name = "todo_recipe_info", caption = "(i)", tooltip = {"todo.production-children-unchanged"}}
   common.sprite(recipe_row, "recipe_factopedia", "side_menu_factoriopedia_icon", nil, {"todo.open-recipe-factopedia"})
   local ingredient_heading = fields.add{type = "flow", name = "todo_ingredient_heading", direction = "horizontal"}
   ingredient_heading.style.vertical_align = "center"
