@@ -43,7 +43,12 @@ python -I tools/windows.py install                                # back up and 
   `task_titles` (async translation of goal names).
 - `gui/`: `main_window` (list window, toolbar, top-bar button), `task_tree` (list rows), `task_editor`
   (+ `production_fields`, `location_preview`), `compact_panel` (reminder), `settings_window`,
-  `exchange_window`, `confirm_window`, `common` (tags, buttons, headers, ownership, title/icon helpers).
+  `exchange_window`, `confirm_window` (finish a branch as done or ignored), `status_buttons` (the ▶ ✔ ✖ toggles
+  used by list rows, reminder rows and the editor's subtask list; action `set_status`, clicking the active one
+  resets to To do), `common` (tags, buttons, headers, ownership, title/icon helpers, status colours).
+- `data.lua` also defines the `todo-manager-reorder` sprite (`graphics/reorder.png`, drawn for this fork).
+- The editor tracks unsaved edits in `pane.tags.dirty` and refuses to navigate to another task while dirty;
+  `editor.rebase` adopts automation changes to the edited task after a subtask action.
 - `integrations/factopedia.lua`: Ctrl+Shift+click task creation from hovered prototypes.
 
 ## Conventions

@@ -6,8 +6,18 @@ local production_fields = require("gui.production_fields")
 local location_preview = require("gui.location_preview")
 local production = require("scripts.production_manager")
 local filter = require("scripts.task_filter")
+local status_buttons = require("gui.status_buttons")
 local M = {}
 local statuses = {"TODO", "IN_PROGRESS", "DONE", "IGNORED"}
+local subtask_title_width = 196
+local untouched_actions = {filter_recipes = true, recipe_factopedia = true}
+
+local function status_index(status)
+  for index, value in ipairs(statuses) do
+    if value == status then return index end
+  end
+  return 1
+end
 
 local function holder(player)
   local frame = player.gui.screen.todo_manager_editor
@@ -61,6 +71,51 @@ local function planet_field(pane, player, task)
     tooltip = {"todo.planet-scope-help"}, tags = {values = values}}.style.width = 300
 end
 
+local function parent_link(pane, parent)
+  if not parent then return end
+  local link = common.button(pane, "open_task", {"todo.subtask-of", common.icon_title(parent.title,
+    common.target_sprite(parent))}, parent.id, {"todo.subtask-of-help"})
+  link.style = "list_box_item"
+  link.style.maximal_width = 300
+  link.style.bottom_margin = 4
+end
+
+local function progress(children)
+  local done, total = 0, 0
+  for _, child in ipairs(children) do
+    if child.status ~= "IGNORED" then total = total + 1 end
+    if child.status == "DONE" then done = done + 1 end
+  end
+  return done, total
+end
+
+local function subtask_row(list, child)
+  local row = list.add{type = "flow", name = "subtask_" .. child.id, direction = "horizontal"}
+  row.style.vertical_align = "center"
+  status_buttons.refresh(status_buttons.add(row, child.id, status_buttons.all, 24), child)
+  local title = common.button(row, "open_task", common.icon_title(child.title, common.target_sprite(child)),
+    child.id, {"todo.subtask-open-help"})
+  title.style = "list_box_item"
+  title.style.width = subtask_title_width
+  title.style.font_color = common.status_colors[child.status]
+  local grandchildren = tasks.children(child.id)
+  if #grandchildren > 0 then
+    local done, total = progress(grandchildren)
+    row.add{type = "label", caption = done .. "/" .. total, tooltip = {"todo.progress-help"}}
+  end
+end
+
+local function render_subtasks(section)
+  section.clear()
+  local children = tasks.children(section.tags.task_id)
+  local done, total = progress(children)
+  section.add{type = "line"}
+  local heading = #children > 0 and {"todo.subtasks-count", done, total} or {"todo.subtasks"}
+  section.add{type = "label", caption = heading, style = "heading_2_label", tooltip = {"todo.subtasks-help"}}
+  for _, child in ipairs(children) do subtask_row(section, child) end
+  common.button(section, "add_subtask", {"todo.add-subtask"}, section.tags.task_id)
+end
+
 function M.open(player, id, parent_id)
   local confirmation = player.gui.screen.todo_manager_delete
   if confirmation then confirmation.destroy() end
@@ -86,7 +141,8 @@ function M.open(player, id, parent_id)
   prefs.selected_id = task and task.id or nil
   pane.tags = {task_id = task and task.id or 0, revision = task and task.revision or 0,
     position = task and task.position or false, surface_index = task and task.surface_index or false,
-    parent_id = parent_id or false}
+    parent_id = parent_id or false, loaded_status = task and task.status or "TODO", dirty = false}
+  parent_link(pane, tasks.get(task and task.parent_id or parent_id or 0))
   pane.add{type = "label", caption = {"todo.field-title"}, style = "heading_2_label"}
   local title_row = pane.add{type = "flow", name = "todo_title_row", direction = "horizontal"}
   local title = title_row.add{type = "textfield", name = "todo_title", text = task and task.title or "",
@@ -104,11 +160,11 @@ function M.open(player, id, parent_id)
   description.word_wrap = true
   description.style.width = 300
   description.style.height = 80
-  local status_items, selected = {}, 1
+  local status_items, selected = {}, nil
   for i, value in ipairs(statuses) do
     status_items[i] = {"todo.status-" .. value}
-    if task and value == task.status then selected = i end
   end
+  selected = status_index(task and task.status)
   local options = pane.add{type = "table", name = "todo_options", column_count = 2}
   options.style.horizontal_spacing = 12
   options.add{type = "label", caption = {"todo.status"}}
@@ -140,6 +196,11 @@ function M.open(player, id, parent_id)
   error_label.style.font_color = {r = 1, g = 0.35, b = 0.25}
   error_label.style.single_line = false
   error_label.style.maximal_width = 310
+  if task then
+    local section = pane.add{type = "flow", name = "todo_subtasks", direction = "vertical", tags = {task_id = task.id}}
+    section.style.top_margin = 8
+    render_subtasks(section)
+  end
   M.refresh_finish_warning(pane)
   M.resize(player)
   frame.visible = true
@@ -167,6 +228,43 @@ function M.refresh_location(player)
     refresh_preview(player)
     production_fields.refresh_info(pane)
   end
+end
+
+function M.refresh_subtasks(player)
+  local pane = holder(player)
+  if pane and pane.todo_subtasks then render_subtasks(pane.todo_subtasks) end
+end
+
+local function mark_dirty(pane)
+  local tags = pane.tags
+  tags.dirty = true
+  pane.tags = tags
+end
+
+function M.can_leave(player)
+  local pane = holder(player)
+  if pane and pane.tags.dirty then M.error(player, "unsaved_changes") return false end
+  return true
+end
+
+-- A subtask changed from this editor may have moved the edited task's status (parent automation):
+-- adopt the new revision, and the new status unless the player already picked another one.
+function M.rebase(player)
+  local pane = holder(player)
+  local task = pane and tasks.get(pane.tags.task_id)
+  if not task or task.revision == pane.tags.revision then return end
+  local tags, status = pane.tags, pane.todo_options.todo_status
+  if statuses[status.selected_index] == tags.loaded_status then status.selected_index = status_index(task.status) end
+  tags.revision, tags.loaded_status = task.revision, task.status
+  pane.tags = tags
+  M.refresh_finish_warning(pane)
+end
+
+function M.resume(player)
+  local frame = player.gui.screen.todo_manager_editor
+  if not frame then return end
+  M.rebase(player)
+  player.opened = frame
 end
 
 function M.request_delete(player, visible)
@@ -247,6 +345,7 @@ end
 function M.location(player, clear)
   local pane = holder(player)
   if not pane then return end
+  mark_dirty(pane)
   local tags = pane.tags
   local location = not clear and locations.capture(player)
   tags.position = location and location.position or false
@@ -314,6 +413,7 @@ function M.production_changed(player, element)
   local pane = holder(player)
   if not pane then return end
   local action = element.tags.todo_action
+  if not untouched_actions[action] then mark_dirty(pane) end
   if action == "production_target" then
     local ok, err = production_fields.target_changed(pane, player, element)
     if not ok then M.error(player, err) end
@@ -331,7 +431,10 @@ end
 
 function M.set_target(player, kind, name)
   local pane = holder(player)
-  if pane then production_fields.set_target(pane, player, kind, name) end
+  if pane then
+    mark_dirty(pane)
+    production_fields.set_target(pane, player, kind, name)
+  end
 end
 
 function M.translated(event)

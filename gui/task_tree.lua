@@ -3,13 +3,9 @@ local store = require("scripts.storage")
 local common = require("gui.common")
 local locations = require("scripts.location_manager")
 local filter = require("scripts.task_filter")
+local status_buttons = require("gui.status_buttons")
 local M = {}
-local colors = {
-  TODO = {r = 0.95, g = 0.95, b = 0.95},
-  IN_PROGRESS = {r = 0.95, g = 0.95, b = 0.95},
-  DONE = {r = 0.4, g = 0.85, b = 0.4},
-  IGNORED = {r = 0.55, g = 0.55, b = 0.55}
-}
+local reorder_sprite = "todo-manager-reorder"
 
 function M.rows(parent)
   local result = {}
@@ -50,7 +46,7 @@ local function refresh_move(row, task, moving, positions)
   button.enabled = not moving or positions[task.id] ~= nil
   button.toggled = moving and moving.id == task.id or false
   local above = target and target < positions[moving.id]
-  button.sprite = "utility/" .. (not target and "move_tag" or above and "hint_arrow_up" or "hint_arrow_down")
+  button.sprite = not target and reorder_sprite or "utility/" .. (above and "hint_arrow_up" or "hint_arrow_down")
   button.tooltip = {not target and (moving and "todo.move-cancel" or "todo.move-help")
     or above and "todo.move-above" or "todo.move-below"}
 end
@@ -77,7 +73,7 @@ local function empty_caption(player, prefs, compact)
 end
 
 local function caption(task, depth)
-  local title = common.status_marker(task) .. common.icon_title(task.title, common.target_sprite(task))
+  local title = common.icon_title(task.title, common.target_sprite(task))
   local parent = depth == 0 and task.parent_id and tasks.get(task.parent_id)
   if not parent then return title end
   return {"", "[color=128,128,128]", parent.title, " ›[/color] ", title}
@@ -105,7 +101,7 @@ function M.render(parent, player, compact)
   end
   local children = parent.children
   local rows = {}
-  local rebuild = parent.tags.todo_tree_layout ~= 9
+  local rebuild = parent.tags.todo_tree_layout ~= 10
     or (#groups > 0 and #children ~= #groups)
     or (#groups == 0 and (#children ~= 1 or children[1].name ~= "todo_empty"))
   if not rebuild then
@@ -124,7 +120,7 @@ function M.render(parent, player, compact)
   end
   if rebuild then
     parent.clear()
-    parent.tags = {todo_tree_layout = 9}
+    parent.tags = {todo_tree_layout = 10}
     rows = {}
     for _, current in ipairs(groups) do
       local block = parent.add{type = "frame", name = "branch_" .. current.id,
@@ -162,7 +158,7 @@ function M.render(parent, player, compact)
     priority_width = math.max(priority_width, (entry.task.priority or 0) * 7)
     locations_visible = locations_visible or (entry.task.position ~= nil and entry.task.surface_index ~= nil)
   end
-  local fixed_width = (compact and 90 or 154)
+  local fixed_width = (compact and 90 or 208)
     + (progress_width > 0 and progress_width + 4 or 0)
     + (priority_width > 0 and priority_width + 4 or 0)
     + (locations_visible and 32 or 0)
@@ -175,14 +171,12 @@ function M.render(parent, player, compact)
       row = entry.group.frame.add{type = "flow", direction = "horizontal", name = "task_" .. task.id,
         tags = {depth = entry.depth}}
       row.style.vertical_align = "center"
-      if not compact then common.sprite(row, "move", "move_tag", task.id) end
+      if not compact then common.sprite(row, "move", "move_tag", task.id).sprite = reorder_sprite end
       row.add{type = "empty-widget", name = "todo_indent"}
       common.sprite(row, "collapse", "collapse", task.id, {"todo.toggle-branch"})
       local branch_space = row.add{type = "empty-widget", name = "todo_branch_space"}
       branch_space.style.width = 28
-      local checked = row.add{type = "checkbox", name = "todo_done", state = false,
-        caption = "", tags = common.tags("done", task.id)}
-      checked.style.width = 18
+      status_buttons.add(row, task.id, status_buttons.all, 24)
       local title = common.button(row, "edit", task.title, task.id)
       title.style = "list_box_item"
       row.add{type = "label", name = "todo_priority_label"}
@@ -209,11 +203,10 @@ function M.render(parent, player, compact)
     row.todo_collapse.enabled = has_children
     row.todo_collapse.visible = has_children
     row.todo_branch_space.visible = not has_children
-    row.todo_done.state = task.status == "DONE"
-    row.todo_done.tooltip = prefs.archive_view and {"todo.reopen-help"} or {"todo.status-" .. task.status}
+    status_buttons.refresh(row.todo_status, task)
     row.todo_edit.caption = caption(task, entry.depth)
     row.todo_edit.tooltip = {"todo.task-tooltip", task.id, task.title, {"todo.status-" .. task.status}, entry.depth}
-    row.todo_edit.style.font_color = colors[task.status]
+    row.todo_edit.style.font_color = common.status_colors[task.status]
     row.todo_priority_label.caption = string.rep("!", task.priority or 0)
     row.todo_priority_label.tooltip = {"todo.priority-" .. (task.priority or 0)}
     row.todo_priority_label.visible = priority_width > 0

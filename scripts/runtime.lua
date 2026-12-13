@@ -12,7 +12,8 @@ local exchange_window = require("gui.exchange_window")
 local confirm = require("gui.confirm_window")
 local filter = require("scripts.task_filter")
 local M = {}
-local gui_revision = 33
+local gui_revision = 34
+local finishing = {DONE = true, IGNORED = true}
 
 local function open_list(player)
   settings.close(player)
@@ -38,6 +39,7 @@ local function render(player)
   window.render(player)
   panel.render(player)
   editor.refresh_location(player)
+  editor.refresh_subtasks(player)
 end
 
 function M.refresh()
@@ -54,32 +56,47 @@ local function unpin_finished()
   end
 end
 
-local function complete(player, id, from_list)
+local function change_status(player, task, status, origin)
+  if finishing[status] and #tasks.open_descendants(task.id) > 0 then
+    confirm.open(player, task, origin, status)
+    return
+  end
+  local _, err = tasks.update(task.id, {status = status}, task.revision)
+  if err then player.print({"todo.error-" .. err}) end
+  if origin == "editor" then editor.rebase(player) end
+end
+
+local function complete(player, id, origin)
   local task = tasks.get(id)
-  if task and not tasks.finished(task) then
-    if #tasks.open_descendants(id) > 0 then
-      confirm.open(player, task, from_list)
-    else
-      tasks.update(id, {status = "DONE"}, task.revision)
-    end
+  if task and not tasks.finished(task) then change_status(player, task, "DONE", origin) end
+  M.refresh()
+end
+
+local origins = {todo_manager_window = "list", todo_manager_editor = "editor"}
+
+local function origin_of(element)
+  while element.parent and element.parent.name ~= "screen" do element = element.parent end
+  return origins[element.name]
+end
+
+local function status_clicked(player, element)
+  local task = tasks.get(element.tags.task_id)
+  if task then
+    change_status(player, task, task.status == element.tags.status and "TODO" or element.tags.status, origin_of(element))
   end
   M.refresh()
 end
 
-local function top_frame(element)
-  while element.parent and element.parent.name ~= "screen" do element = element.parent end
-  return element.name
-end
-
 local function finish_dialog(player, confirmed)
-  local back = confirm.returns_to_list(player)
+  local origin = confirm.origin(player)
   if confirmed then
     local task, err = confirm.confirm(player)
     if not task then player.print({"todo.error-" .. err}) end
   else
     confirm.close(player)
   end
-  if back then open_list(player) end
+  if origin == "list" then open_list(player) end
+  if origin == "editor" then editor.resume(player) end
   M.refresh()
 end
 
@@ -211,10 +228,14 @@ end
 
 local function edit_clicked(player, event, id)
   if not tasks.get(id) then return end
-  local in_list = top_frame(event.element) == "todo_manager_window"
-  if event.button == defines.mouse_button_type.right then complete(player, id, in_list) return end
-  if event.shift and in_list then toggle_move(player, id) return end
+  local origin = origin_of(event.element)
+  if event.button == defines.mouse_button_type.right then complete(player, id, origin) return end
+  if event.shift and origin == "list" then toggle_move(player, id) return end
   open_editor(player, id)
+end
+
+local function leave_editor(player, id, parent_id)
+  if editor.can_leave(player) and tasks.get(id or parent_id) then open_editor(player, id, parent_id) end
 end
 
 local function event_context(event)
@@ -250,6 +271,9 @@ function M.clicked(event)
   elseif action == "widen_panel" then panel.change_width(player, 64)
   elseif action == "new" then open_editor(player)
   elseif action == "edit" then edit_clicked(player, event, id)
+  elseif action == "set_status" then status_clicked(player, element)
+  elseif action == "open_task" then leave_editor(player, id)
+  elseif action == "add_subtask" then leave_editor(player, nil, id)
   elseif action == "cancel_finish" then finish_dialog(player, false)
   elseif action == "confirm_finish" then finish_dialog(player, true)
   elseif action == "new_child" then
@@ -293,14 +317,7 @@ function M.checked(event)
   local player, element, tags = event_context(event)
   if not player then return end
   if tags.todo_action == "delete_mode" then editor.delete_mode(player, element) return end
-  if type(tags.todo_action) == "string" and tags.todo_action:find("^settings_") then settings.changed(player, element) return end
-  if tags.todo_action ~= "done" then return end
-  local task = tasks.get(tags.task_id)
-  if not task then M.refresh() return end
-  if element.state then complete(player, task.id, top_frame(element) == "todo_manager_window") return end
-  local _, err = tasks.update(task.id, {status = "TODO"}, task.revision)
-  if err then editor.error(player, err) end
-  M.refresh()
+  if type(tags.todo_action) == "string" and tags.todo_action:find("^settings_") then settings.changed(player, element) end
 end
 
 function M.closed(event)
@@ -311,7 +328,9 @@ function M.closed(event)
     if player then window.close(player) end
   elseif editor.is_window(event.element) then
     local player = game.get_player(event.player_index)
-    if player and not player.gui.screen.todo_manager_delete then open_list(player) end
+    if player and not player.gui.screen.todo_manager_delete and not player.gui.screen.todo_manager_confirm then
+      open_list(player)
+    end
   elseif event.element and event.element.valid and event.element.name == "todo_manager_delete" then
     local player = game.get_player(event.player_index)
     if player then editor.request_delete(player, false) end

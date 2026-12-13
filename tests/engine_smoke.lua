@@ -179,7 +179,7 @@ local function run_checks()
     assert(root_columns[name] == child_columns[name], "Misaligned task column: " .. name)
   end
   assert(root_columns.todo_show_location == child_columns.todo_location_space)
-  assert(child_columns.todo_done == root_columns.todo_done + 24)
+  assert(child_columns.todo_status == root_columns.todo_status + 24)
   assert(child_columns.todo_branch_space == root_columns.todo_collapse + 24)
   assert(child_columns.todo_edit == root_columns.todo_edit + 24)
   assert(rows().task_1.todo_edit.style.minimal_width == rows().task_2.todo_edit.style.minimal_width + 24)
@@ -372,8 +372,8 @@ local function run_checks()
   local child = assert(tasks.get(before + 2))
   assert(child.parent_id == ui_task.id)
   local row = rows()["task_" .. child.id]
-  row.todo_done.state = true
-  runtime.checked{player_index = player.index, element = row.todo_done}
+  assert(not row.todo_status.todo_status_DONE.toggled and row.todo_status.todo_status_IGNORED)
+  click(row.todo_status.todo_status_DONE)
   assert(child.status == "DONE" and ui_task.status == "IN_PROGRESS")
   local done, total = tasks.progress(ui_task.id)
   assert(done == 1 and total == 1)
@@ -383,8 +383,8 @@ local function run_checks()
   local archived_row = assert(rows()["task_" .. child.id], "A done task must appear in the archive")
   assert(not rows()["task_" .. ui_task.id] and not archived_row.todo_pin.enabled)
   assert(archived_row.todo_edit.caption[3] == ui_task.title and not archived_row.todo_move.visible)
-  archived_row.todo_done.state = false
-  runtime.checked{player_index = player.index, element = archived_row.todo_done}
+  assert(archived_row.todo_status.todo_status_DONE.toggled, "The archive highlights the finished status")
+  click(archived_row.todo_status.todo_status_DONE)
   assert(child.status == "TODO" and not rows()["task_" .. child.id])
   click(find(frame(), "todo_toggle_archive"))
   assert(not prefs.archive_view and rows()["task_" .. child.id] and rows()["task_" .. child.id].todo_pin.enabled)
@@ -431,16 +431,14 @@ local function run_checks()
   local branch_child = assert(tasks.create("Branch child", player, game.tick, branch_root.id, false))
   runtime.refresh()
   local function tick_done(id)
-    local box = rows()["task_" .. id].todo_done
-    box.state = true
-    runtime.checked{player_index = player.index, element = box}
+    click(rows()["task_" .. id].todo_status.todo_status_DONE)
   end
   tick_done(branch_root.id)
   local dialog = player.gui.screen.todo_manager_confirm
   assert(dialog and branch_root.status == "TODO", "Ticking a parent with open subtasks must ask first")
   click(dialog.todo_confirm_actions.todo_cancel_finish)
   assert(not player.gui.screen.todo_manager_confirm and frame() and branch_root.status == "TODO")
-  assert(not rows()["task_" .. branch_root.id].todo_done.state)
+  assert(not rows()["task_" .. branch_root.id].todo_status.todo_status_DONE.toggled)
   tick_done(branch_root.id)
   click(player.gui.screen.todo_manager_confirm.todo_confirm_actions.todo_confirm_finish)
   assert(branch_root.status == "DONE" and branch_child.status == "DONE" and frame())
@@ -466,6 +464,10 @@ local function run_checks()
   assert(not prefs.pinned[pin_task.id], "The reminder must offer an unpin button")
   prefs.pinned[pin_task.id] = true
   panel_renderer.render(player)
+  local reminder_status = reminder_rows()["task_" .. pin_task.id].todo_status
+  assert(reminder_status.todo_status_IN_PROGRESS and reminder_status.todo_status_DONE and not reminder_status.todo_status_IGNORED)
+  click(reminder_status.todo_status_IN_PROGRESS)
+  assert(pin_task.status == "IN_PROGRESS" and reminder_rows()["task_" .. pin_task.id].todo_status.todo_status_IN_PROGRESS.toggled)
   runtime.clicked{player_index = player.index, element = reminder_rows()["task_" .. pin_task.id].todo_title,
     button = defines.mouse_button_type.right}
   assert(pin_task.status == "DONE" and not prefs.pinned[pin_task.id], "Right-click in the reminder must complete")
@@ -481,6 +483,53 @@ local function run_checks()
   click(find(pane(), "todo_save"))
   assert(editor_root.status == "DONE" and editor_child.status == "DONE", "Saving Done must finish open subtasks")
   assert(tasks.delete(editor_root.id, true))
+  local hub = assert(tasks.create("Hub", player, game.tick, nil, false))
+  local open_child = assert(tasks.create("Open child", player, game.tick, hub.id, false))
+  local done_child = assert(tasks.create("Done child", player, game.tick, hub.id, false))
+  assert(tasks.update(done_child.id, {status = "DONE"}))
+  runtime.refresh()
+  local function status_button(row, status) return row.todo_status["todo_status_" .. status] end
+  click(status_button(rows()["task_" .. hub.id], "IN_PROGRESS"))
+  assert(hub.status == "IN_PROGRESS" and status_button(rows()["task_" .. hub.id], "IN_PROGRESS").toggled)
+  click(status_button(rows()["task_" .. hub.id], "IN_PROGRESS"))
+  assert(hub.status == "TODO", "Clicking the highlighted status sets the task back to To do")
+  click(rows()["task_" .. hub.id].todo_edit)
+  local function subtask(id) return pane().todo_subtasks["subtask_" .. id] end
+  assert(subtask(open_child.id) and subtask(done_child.id), "The editor lists done subtasks too")
+  assert(status_button(subtask(done_child.id), "DONE").toggled)
+  local heading = pane().todo_subtasks.children[2].caption
+  assert(heading[1] == "todo.subtasks-count" and tonumber(heading[2]) == 1 and tonumber(heading[3]) == 2)
+  store.get().automation.parents_progress = true
+  click(status_button(subtask(open_child.id), "IN_PROGRESS"))
+  assert(open_child.status == "IN_PROGRESS" and hub.status == "IN_PROGRESS" and edit_frame())
+  assert(pane().tags.revision == hub.revision and pane().todo_options.todo_status.selected_index == 2,
+    "The editor must adopt the status automation gave its task")
+  store.get().automation.parents_progress = nil
+  pane().todo_description.text = "Unsaved"
+  runtime.production_changed{player_index = player.index, element = pane().todo_description}
+  click(subtask(open_child.id).todo_open_task)
+  assert(pane().tags.task_id == hub.id and pane().todo_error.caption[1] == "todo.error-unsaved_changes")
+  click(find(pane(), "todo_reload_editor"))
+  click(subtask(open_child.id).todo_open_task)
+  assert(pane().tags.task_id == open_child.id and pane().todo_open_task.caption[1] == "todo.subtask-of")
+  click(pane().todo_open_task)
+  assert(pane().tags.task_id == hub.id, "The parent link must open the parent")
+  click(pane().todo_subtasks.todo_add_subtask)
+  assert(pane().tags.task_id == 0 and pane().tags.parent_id == hub.id and pane().todo_open_task)
+  local nested = assert(tasks.create("Nested", player, game.tick, open_child.id, false))
+  click(pane().todo_open_task)
+  click(status_button(subtask(open_child.id), "DONE"))
+  assert(player.gui.screen.todo_manager_confirm and edit_frame(), "Finishing from the editor asks and keeps the editor")
+  click(player.gui.screen.todo_manager_confirm.todo_confirm_actions.todo_confirm_finish)
+  assert(open_child.status == "DONE" and nested.status == "DONE" and edit_frame() and player.opened == edit_frame())
+  local another = assert(tasks.create("Another", player, game.tick, hub.id, false))
+  runtime.command{player_index = player.index}
+  click(status_button(rows()["task_" .. hub.id], "IGNORED"))
+  local ignore_dialog = player.gui.screen.todo_manager_confirm
+  assert(ignore_dialog.todo_confirm_actions.todo_confirm_finish.caption[1] == "todo.finish-all-ignored")
+  click(ignore_dialog.todo_confirm_actions.todo_confirm_finish)
+  assert(hub.status == "IGNORED" and another.status == "IGNORED" and done_child.status == "DONE" and frame())
+  assert(tasks.delete(hub.id, true))
   local elsewhere = game.surfaces["todo-test-planet"] or game.create_surface("todo-test-planet")
   prefs.planet_filter = elsewhere.index
   local before_command = store.get().next_id
@@ -503,7 +552,7 @@ local function run_checks()
   assert(not prefs.moving_id and frame() and not edit_frame())
   assert(tasks.children(nil)[1].id == ui_task.id and tasks.children(nil)[2].id == first_root.id)
   assert(rows()["task_" .. child.id].todo_edit.enabled and rows()["task_" .. child.id].todo_edit.tags.todo_action == "edit")
-  assert(rows()["task_" .. first_root.id].todo_move.sprite == "utility/move_tag")
+  assert(rows()["task_" .. first_root.id].todo_move.sprite == "todo-manager-reorder")
   click(rows()["task_" .. ui_task.id].todo_move)
   click(rows()["task_" .. ui_task.id].todo_move)
   assert(not prefs.moving_id and tasks.children(nil)[1].id == ui_task.id)
@@ -700,7 +749,7 @@ end
 script.on_nth_tick(1, function()
   if storage.todo_smoke_gui_reloaded then
     local player = game.get_player(1)
-    assert(store.get().gui_revision == 33)
+    assert(store.get().gui_revision == 34)
     assert(not player.gui.screen.todo_manager_panel, "Legacy empty pinned panel survived reload")
     assert(player.gui.screen.todo_manager_window.todo_tree, "Legacy listing layout survived reload")
     assert(not player.gui.screen.todo_manager_window.todo_content)

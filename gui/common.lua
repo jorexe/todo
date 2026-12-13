@@ -1,6 +1,13 @@
 local M = {}
 local preserving = {}
 
+M.status_colors = {
+  TODO = {r = 0.95, g = 0.95, b = 0.95},
+  IN_PROGRESS = {r = 0.95, g = 0.95, b = 0.95},
+  DONE = {r = 0.4, g = 0.85, b = 0.4},
+  IGNORED = {r = 0.55, g = 0.55, b = 0.55}
+}
+
 function M.is_preserving(index)
   return preserving[index] == true
 end
@@ -43,10 +50,6 @@ end
 
 function M.plain_title(title, sprite)
   return sprite and after_icon(title, sprite) or title
-end
-
-function M.status_marker(task)
-  return task.status == "IN_PROGRESS" and "[color=255,191,64]▶[/color] " or ""
 end
 
 function M.tags(action, id)

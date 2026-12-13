@@ -20,4 +20,11 @@ data:extend{{
   icon_size = 32,
   small_icon = "__core__/graphics/icons/mip/list-view.png",
   small_icon_size = 32
+}, {
+  type = "sprite",
+  name = "todo-manager-reorder",
+  flags = {"gui-icon"},
+  filename = "__todo-manager__/graphics/reorder.png",
+  size = 32,
+  scale = 0.5
 }}

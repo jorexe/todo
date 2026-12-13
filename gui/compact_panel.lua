@@ -4,13 +4,8 @@ local tasks = require("scripts.task_manager")
 local locations = require("scripts.location_manager")
 local resolver = require("scripts.recipe_resolver")
 local mod_gui = require("mod-gui")
+local status_buttons = require("gui.status_buttons")
 local M = {}
-local colors = {
-  TODO = {r = 0.95, g = 0.95, b = 0.95},
-  IN_PROGRESS = {r = 0.95, g = 0.95, b = 0.95},
-  DONE = {r = 0.4, g = 0.85, b = 0.4},
-  IGNORED = {r = 0.55, g = 0.55, b = 0.55}
-}
 
 local function maximum_width(player)
   return math.max(300, math.floor(player.display_resolution.width / player.display_scale - 48))
@@ -49,7 +44,7 @@ end
 local function render_list(parent, roots, width, pinned)
   local entries = pinned_entries(roots, pinned)
   local rows, order, cards = M.rows(parent)
-  local rebuild = parent.tags.reminder_layout ~= 6 or #order ~= #entries
+  local rebuild = parent.tags.reminder_layout ~= 7 or #order ~= #entries
   local groups, group, last_children, continuation, counts = {}, nil, {}, {}, {}
   for _, task in pairs(store.get().tasks) do
     if task.parent_id then
@@ -70,7 +65,7 @@ local function render_list(parent, roots, width, pinned)
   if #cards ~= #groups then rebuild = true end
   if rebuild then
     parent.clear()
-    parent.tags = {reminder_layout = 6}
+    parent.tags = {reminder_layout = 7}
     rows = {}
     for _, id in ipairs(groups) do
       local card = parent.add{type = "frame", name = "goal_" .. id, direction = "vertical", style = "inside_shallow_frame"}
@@ -99,6 +94,7 @@ local function render_list(parent, roots, width, pinned)
         ignored_by_interaction = false, tags = common.tags("edit", task.id)}
       row.add{type = "label", name = "todo_progress", tooltip = {"todo.progress-help"}}
       common.sprite(row, "show_location", "map", task.id, locations.describe(task)).style.size = root and {28, 28} or {22, 22}
+      status_buttons.add(row, task.id, status_buttons.active, root and 28 or 22)
       local unpin = common.sprite(row, "pin", "track_button", task.id, {"todo.unpin"})
       unpin.style.size = root and {28, 28} or {22, 22}
       unpin.toggled = true
@@ -132,10 +128,11 @@ local function render_list(parent, roots, width, pinned)
     row.todo_edit.sprite = target and value.type .. "/" .. value.name or value and "utility/change_recipe"
       or task.status == "DONE" and "utility/check_mark_green" or "utility/side_menu_achievements_icon"
     row.todo_edit.tooltip = {"", task.title, "\n", {"todo.reminder-actions"}}
-    row.todo_title.caption = common.status_marker(task) .. common.plain_title(task.title, common.target_sprite(task))
+    row.todo_title.caption = common.plain_title(task.title, common.target_sprite(task))
     row.todo_title.tooltip = {"", task.title, "\n", {"todo.status-" .. task.status},
       task.description ~= "" and "\n" .. task.description or "", "\n", {"todo.reminder-actions"}}
-    row.todo_title.style.font_color = colors[task.status]
+    row.todo_title.style.font_color = common.status_colors[task.status]
+    status_buttons.refresh(row.todo_status, task)
     row.todo_title.style.single_line = true
     local caption = count and (count.done .. " / " .. count.total) or ""
     local counter_width = math.max(32, #caption * 7)
@@ -146,6 +143,7 @@ local function render_list(parent, roots, width, pinned)
     row.todo_progress.style.font_color = {r = 0.7, g = 0.7, b = 0.7}
     row.todo_title.style.width = inner_width - (root and 42 or indent + 36)
       - (count and counter_width + 6 or 0) - (located and (root and 34 or 28) or 0) - (root and 34 or 28)
+      - #status_buttons.active * (root and 28 or 22) - 6
     if root then
       local bar = card.todo_progressbar
       bar.visible = count ~= nil and count.total > 0

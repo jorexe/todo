@@ -25,7 +25,7 @@ class BuildTests(unittest.TestCase):
         with zipfile.ZipFile(ROOT / "dist" / f"{name}.zip") as archive:
             expected = {"info.json", "data.lua", "control.lua", "README.md", "LICENSE", "changelog.txt",
                         "thumbnail.png"}
-            for folder in ("scripts", "gui", "integrations", "locale", "docs"):
+            for folder in ("scripts", "gui", "integrations", "locale", "docs", "graphics"):
                 expected.update(str(path.relative_to(ROOT)) for path in (ROOT / folder).rglob("*") if path.is_file())
             self.assertEqual(set(archive.namelist()), {f"{name}/{path}" for path in expected})
             for path in expected:

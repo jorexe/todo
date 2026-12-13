@@ -39,9 +39,8 @@ local function prepare(player, tick)
     runtime.refresh()
     runtime.command{player_index = player.index}
   elseif tick == 90 then
-    local box = row(player, storage.capture_root).todo_done
-    box.state = true
-    runtime.checked{player_index = player.index, element = box}
+    runtime.clicked{player_index = player.index,
+      element = row(player, storage.capture_root).todo_status.todo_status_DONE}
   elseif tick == 150 then
     runtime.clicked{player_index = player.index,
       element = player.gui.screen.todo_manager_confirm.todo_confirm_actions.todo_cancel_finish}
