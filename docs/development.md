@@ -79,12 +79,13 @@ The recipe is only known directly when the hovered prototype is a recipe.
 2. Run the checks and review the screenshots.
 3. Build the archive with `./build.sh package` and check its contents. `docs/` stays out of the archive:
    the portal page loads its screenshots from GitHub.
-4. Use `docs/mod-portal.md` as the English portal description. The screenshots use direct GitHub URLs on the public fork (`jorexe/todo`, branch `chore/fork-main`): check that they are reachable before publishing.
+4. Use `docs/mod-portal.md` as the English portal description. The screenshots use direct GitHub URLs on `main` of https://github.com/jorexe/todo-planner: check that they are reachable before publishing.
 
 `thumbnail.png` is the 144 × 144 thumbnail included in the mod. Its original is
-`docs/images/portal-icon.png`. It was generated with the built-in imagegen tool,
-then downscaled for distribution. Prompt used: dark metal industrial clipboard,
-three checklist lines, two amber check marks, a small gear, a centered square
-composition readable at small size, no text or Factorio logo.
+`docs/images/portal-icon.png` (1024 × 1024). It was generated with Gemini from
+vanilla item icons as a style reference, then downscaled. Prompt: a dark riveted
+metal planning board with three rows, each starting with an amber check button (two
+lit, one dark) and a grey bar, an amber pin in the top-right corner, in the style of
+Factorio item icons, readable at 144 × 144, no text or logo.
 
 Building and merging in Git publish nothing to the portal.

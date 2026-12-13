@@ -37,7 +37,7 @@ one step at a time, while you stay in charge of your factory.
 - Preview a saved location and jump to it on the map.
 - When deleting a task, choose whether to keep its subtasks or remove the entire branch.
 
-![Marking a task done, with the next task and an Undo button](https://raw.githubusercontent.com/jorexe/todo/chore/fork-main/docs/images/undo.png)
+![Marking a task done, with the next task and an Undo button](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/undo.png)
 
 ## Turn recipes into next steps
 
@@ -51,7 +51,7 @@ be hidden. A book button opens the selected recipe in Factoriopedia.
 Quantities are theoretical; machines, productivity bonuses and factory balancing
 are not simulated. Parents can follow their subtasks automatically (In progress, and optionally Done) through the map-wide automation settings.
 
-![Task editor with location preview and recipe ingredients](https://raw.githubusercontent.com/jorexe/todo/chore/fork-main/docs/images/editor.png)
+![Task editor with location preview and recipe ingredients](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/editor.png)
 
 ## Your save keeps your plan
 
@@ -59,7 +59,7 @@ Tasks and preferences are stored inside the save and travel with it between comp
 Tasks are shared between players; pins and the panel settings are personal.
 **Export** all tasks, or one goal, as a string to reuse a plan in another save.
 
-![Task management with grouped goals and nested subtasks](https://raw.githubusercontent.com/jorexe/todo/chore/fork-main/docs/images/management.png)
+![Task management with grouped goals and nested subtasks](https://raw.githubusercontent.com/jorexe/todo-planner/main/docs/images/management.png)
 
 - Requires **Factorio 2.1**.
 - English and French interfaces.

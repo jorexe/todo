@@ -3,7 +3,8 @@
 Factorio 2.1 mod: a task list with subtasks, production goals, locations, a pinned tasks panel and a top-bar
 "next task" button. Todo Planner (`todo-planner`, author `jorexe` on the mod portal) is based on Todo Manager
 (MIT, upstream https://github.com/Kardorio/todo, mod portal `todo-manager` by `kardagan`). The repository is
-https://github.com/jorexe/todo (public); the integration branch is `chore/fork-main`.
+https://github.com/jorexe/todo-planner (public, remote `planner`, default branch `main`). Remote `origin`
+is upstream; remote `fork` is the old GitHub fork `jorexe/todo`, kept only for the upstream PRs below.
 
 - It is a separate mod: `info.json` declares `! todo-manager` (the GUI element names would clash), and saves made
   with Todo Manager do not carry their tasks over (mod storage is per mod name). Players move a plan with export/import.
@@ -106,5 +107,5 @@ so the mod manager does not flag them: check the portal page now and then. To me
 never print or commit the token), verify its `sha1`, overlay the zip on a branch, commit it as
 `chore(upstream): import <version>`, rebase or merge the fork work, run the tests. When merging, keep our
 `info.json`, `locale/*/todo-planner.cfg` (upstream ships `todo-manager.cfg`), the `todo-planner-` prototype
-prefix and `changelog.txt` (add a line crediting the merged upstream version). Upstream PRs from this
-fork: Kardorio/todo#5 (icon picker) and #6 (reordering).
+prefix and `changelog.txt` (add a line crediting the merged upstream version). Upstream PRs from the old
+fork `jorexe/todo`: Kardorio/todo#5 (icon picker) and #6 (reordering); delete that fork once both are closed.

@@ -3,7 +3,7 @@
   "version": "1.2.0",
   "title": "Todo Planner",
   "author": "jorexe",
-  "homepage": "https://github.com/jorexe/todo",
+  "homepage": "https://github.com/jorexe/todo-planner",
   "factorio_version": "2.1",
   "dependencies": ["base >= 2.1.0", "! todo-manager"],
   "description": "Plan your factory goals with tasks and subtasks, a pinned tasks panel, saved locations and step-by-step recipe breakdowns. Based on Todo Manager by Kardorio (https://mods.factorio.com/mod/todo-manager), with status buttons, undo, an archive, search, a next-task button and more."
