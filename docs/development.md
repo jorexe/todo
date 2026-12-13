@@ -77,7 +77,8 @@ The recipe is only known directly when the hovered prototype is a recipe.
 
 1. Update the version in `info.json`, and the version and date of the top `changelog.txt` entry.
 2. Run the checks and review the screenshots.
-3. Build the archive with `./build.sh package` and check its contents.
+3. Build the archive with `./build.sh package` and check its contents. `docs/` stays out of the archive:
+   the portal page loads its screenshots from GitHub.
 4. Use `docs/mod-portal.md` as the English portal description. The screenshots use direct GitHub URLs on the public fork (`jorexe/todo`, branch `chore/fork-main`): check that they are reachable before publishing.
 
 `thumbnail.png` is the 144 × 144 thumbnail included in the mod. Its original is
@@ -86,5 +87,4 @@ then downscaled for distribution. Prompt used: dark metal industrial clipboard,
 three checklist lines, two amber check marks, a small gear, a centered square
 composition readable at small size, no text or Factorio logo.
 
-The repository can stay private: do not use private GitHub links for the portal's
-public images. Building and merging in Git publish nothing to the portal.
+Building and merging in Git publish nothing to the portal.
