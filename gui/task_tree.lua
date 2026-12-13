@@ -5,7 +5,7 @@ local locations = require("scripts.location_manager")
 local filter = require("scripts.task_filter")
 local status_buttons = require("gui.status_buttons")
 local M = {}
-local reorder_sprite = "todo-manager-reorder"
+local reorder_sprite = "todo-planner-reorder"
 local size = common.button_size
 local spacing = 4
 -- Move, collapse, the three statuses, pin and new subtask.

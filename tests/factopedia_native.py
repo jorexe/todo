@@ -10,7 +10,7 @@ from capture_helpers import complete_png
 
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root / "tools"))
-from build import stage
+from build import MOD_NAME, stage
 
 binary = Path(os.environ.get("FACTORIO_GUI_BIN", root / ".tools/factorio-standalone/bin/x64/factorio")).resolve()
 xvfb = Path(os.environ.get("XVFB_BIN", shutil.which("Xvfb") or root / ".tools/xvfb/root/usr/bin/Xvfb"))
@@ -38,13 +38,13 @@ with tempfile.TemporaryDirectory(prefix="todo-native-input-") as directory:
         assert server.poll() is None, (work / "xvfb.log").read_text()
         mods, write = work / "mods", work / "write"
         write.mkdir()
-        target = mods / "todo-manager"
+        target = mods / MOD_NAME
         stage(target)
         shutil.copy2(root / "tests/factopedia_native.lua", target / "native_probe.lua")
         with (target / "control.lua").open("a") as control:
             control.write('\nrequire("native_probe")\n')
         (mods / "mod-list.json").write_text(json.dumps({"mods": [{"name": "base", "enabled": True},
-                                                                  {"name": "todo-manager", "enabled": True}]}))
+                                                                  {"name": MOD_NAME, "enabled": True}]}))
         config = work / "config.ini"
         config.write_text(f"[path]\nread-data={binary.parents[2] / 'data'}\nwrite-data={write}\n"
                           "[general]\nlocale=fr\n[other]\ncheck-updates=false\n"

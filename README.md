@@ -1,7 +1,12 @@
-# Todo Manager
+# Todo Planner
 
 Organize your industrial goals in **Factorio 2.1**: tasks, subtasks, locations and
 step-by-step recipe breakdowns. English and French interfaces.
+
+Todo Planner is based on [Todo Manager](https://mods.factorio.com/mod/todo-manager) by Kardorio (MIT). It adds status buttons, undo, an
+archive, search and a planet filter, a next-task button, export/import and more; see the
+[changelog](changelog.txt). The two mods cannot be enabled together, and tasks saved by
+Todo Manager are not carried over.
 
 ## Getting started
 
@@ -79,8 +84,8 @@ by-product balancing. It never adds a whole production chain automatically.
 
 ## Installing from source
 
-Run `./build.sh package`, then put `dist/todo-manager_1.1.0.zip` in your mods folder
-and enable **Todo Manager**. Restart Factorio after installing to load the shortcut
+Run `./build.sh package`, then put `dist/todo-planner_1.2.0.zip` in your mods folder
+and enable **Todo Planner**. Restart Factorio after installing to load the shortcut
 prototypes.
 
 Archives are built locally and are not versioned.
@@ -91,4 +96,4 @@ See the [development guide](docs/development.md) for tests, the development link
 the release checklist, and the [mod portal page](docs/mod-portal.md) for the published
 description.
 
-License [MIT](LICENSE) — Kardorio.
+License [MIT](LICENSE) — Kardorio (Todo Manager) and jorexe (Todo Planner).

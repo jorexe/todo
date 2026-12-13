@@ -14,7 +14,7 @@ English translations. No external Python package is required.
 `test` runs the Python build tests and the scenarios in a standalone Factorio 2.1
 engine. Steam engines are rejected.
 
-`package` produces `dist/todo-manager_<version>.zip` from `info.json`.
+`package` produces `dist/todo-planner_<version>.zip` from `info.json`.
 The archive contains only the mod, its documentation, its license and its changelog;
 the tests and their prototypes are not shipped. `clean` removes this mod's archives
 from `dist/`. The folder stays ignored by Git.
@@ -27,7 +27,7 @@ from `dist/`. The folder stays ignored by Git.
 ```
 
 The link points to the sources. Existing archives of the same mod are moved to
-`.todo-manager-backups` inside the mods folder. No real folder or link to another
+`.todo-planner-backups` inside the mods folder. No real folder or link to another
 project is overwritten. `unlink` only removes this project's link.
 Restart the game after a prototype change; reloading scripts is not enough.
 
@@ -43,15 +43,16 @@ Xvfb and `xdotool`. Both use a temporary profile and the standalone engine, with
 opening Steam or the player's saves. `XVFB_BIN` selects the Xvfb executable for the
 native gesture test.
 Screenshots and logs are written to `tests/visual-output/`, which is ignored by Git.
-Set `TODO_VISUAL_LOCALE=en` to produce the portal screenshots in English;
-the visual scenario uses French by default. The three selected screenshots are
-copied to `docs/images/` to illustrate the portal page.
+Set `TODO_VISUAL_LOCALE=en` to produce screenshots in English; the visual scenario
+uses French by default. The portal screenshots in `docs/images/` (`management`,
+`editor`, `undo`) come from `python -I tools/windows.py capture tests/captures/status_and_subtasks.lua`
+(`status-list`, `status-editor`, `status-undo`), cropped to 1280 × 868 to drop the cutscene hint.
 
 The engine tests cover save/reload, schema 1 and 2 migrations, deep trees, statuses,
 per-player pins, edit conflicts, deleted surfaces, alternative recipes and test
 prototypes. The native scenario exercises hovering and Ctrl + Shift + click in the
 inventory and both Factoriopedia panels, as well as the Shift-only native gesture,
-a click on a note title in the reminder, and cancelling deletion with Escape without
+a click on a note title in the pinned tasks panel, and cancelling deletion with Escape without
 losing the draft.
 No pre-commit hook or coverage measurement is configured.
 Multiplayer with several simultaneous clients is not covered by these scenarios.
@@ -74,10 +75,10 @@ The recipe is only known directly when the hovered prototype is a recipe.
 
 ## Preparing a release
 
-1. Update `info.json` and `changelog.txt`.
+1. Update the version in `info.json`, and the version and date of the top `changelog.txt` entry.
 2. Run the checks and review the screenshots.
 3. Build the archive with `./build.sh package` and check its contents.
-4. Use `docs/mod-portal.md` as the English portal description. The screenshots use direct GitHub URLs on `master`: check that they are reachable without authentication before publishing. If the repository stays private, upload the screenshots to the portal and adjust the URLs.
+4. Use `docs/mod-portal.md` as the English portal description. The screenshots use direct GitHub URLs on the public fork (`jorexe/todo`, branch `chore/fork-main`): check that they are reachable before publishing.
 
 `thumbnail.png` is the 144 × 144 thumbnail included in the mod. Its original is
 `docs/images/portal-icon.png`. It was generated with the built-in imagegen tool,

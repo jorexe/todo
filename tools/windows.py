@@ -20,7 +20,7 @@ import zipfile
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from build import stage  # noqa: E402
+from build import MOD_NAME, stage  # noqa: E402
 
 FACTORIO = Path(os.environ.get("FACTORIO_DIR", r"C:\Program Files (x86)\Steam\steamapps\common\Factorio"))
 BINARY = FACTORIO / "bin" / "x64" / "factorio.exe"
@@ -75,7 +75,7 @@ def add_fixture_mod(mods):
     fixture.mkdir()
     (fixture / "info.json").write_text(json.dumps({
         "name": "todo-production-fixtures", "version": "1.0.0", "title": "Todo production test fixtures",
-        "author": "test", "factorio_version": "2.1", "dependencies": ["base", "todo-manager"]}))
+        "author": "test", "factorio_version": "2.1", "dependencies": ["base", MOD_NAME]}))
     shutil.copy2(ROOT / "tests/production_data.lua", fixture / "data-final-fixes.lua")
 
 
@@ -92,17 +92,17 @@ def upgrade_steps(work, original_control):
 
 def test():
     require_closed_game()
-    with tempfile.TemporaryDirectory(prefix="todo-manager-test-") as directory:
+    with tempfile.TemporaryDirectory(prefix=f"{MOD_NAME}-test-") as directory:
         work = Path(directory)
         mods = work / "mods"
-        target = mods / "todo-manager"
+        target = mods / MOD_NAME
         stage(target)
         for name in ENGINE_TESTS:
             shutil.copy2(ROOT / "tests" / f"{name}.lua", target / f"{name}.lua")
         add_fixture_mod(mods)
         original_control = (target / "control.lua").read_text(encoding="utf-8")
         (target / "control.lua").write_text(original_control + '\nrequire("engine_smoke")\n', encoding="utf-8")
-        write_mod_list(mods, ("todo-manager", "todo-production-fixtures"))
+        write_mod_list(mods, (MOD_NAME, "todo-production-fixtures"))
         common = [str(BINARY), "--config", str(write_config(work)), "--mod-directory", str(mods), "--disable-audio"]
         save = work / "test.zip"
         run_engine(common, ["--create", str(save)], ("TODO_STORAGE_WRITTEN",))
@@ -129,12 +129,12 @@ def capture(scenario, output):
     with tempfile.TemporaryDirectory(prefix="todo-capture-") as directory:
         work = Path(directory)
         mods = work / "mods"
-        target = mods / "todo-manager"
+        target = mods / MOD_NAME
         stage(target)
         shutil.copy2(scenario, target / "capture_scenario.lua")
         with (target / "control.lua").open("a", encoding="utf-8") as control:
             control.write('\nrequire("capture_scenario")\n')
-        write_mod_list(mods, ("todo-manager",))
+        write_mod_list(mods, (MOD_NAME,))
         config = write_config(work, "[general]\nlocale=en\n[other]\ncheck-updates=false\n[graphics]\nfull-screen=false\n")
         base = [str(BINARY), "--config", str(config), "--mod-directory", str(mods), "--disable-audio"]
         subprocess.run(base + ["--create", str(work / "test.zip")], check=True, timeout=120,
@@ -182,10 +182,28 @@ def install():
     destination = mods / f"{info['name']}_{info['version']}.zip"
     package(destination)
     print(f"Installed {destination}")
+    enable_in_mod_list(mods, info)
+
+
+def enable_in_mod_list(mods, info):
+    """Enable this mod and disable the mods it declares incompatible ("! name"); their zips stay in place."""
+    path = mods / "mod-list.json"
+    if not path.exists():
+        return
+    listing = json.loads(path.read_text(encoding="utf-8"))
+    incompatible = {entry[1:].strip().split()[0] for entry in info.get("dependencies", []) if entry.startswith("!")}
+    entries = {entry["name"]: entry for entry in listing["mods"]}
+    entries.setdefault(info["name"], {"name": info["name"]})["enabled"] = True
+    for name in incompatible & entries.keys():
+        if entries[name]["enabled"]:
+            entries[name]["enabled"] = False
+            print(f"Disabled {name} (incompatible)")
+    listing["mods"] = list(entries.values())
+    path.write_text(json.dumps(listing, indent=2), encoding="utf-8")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Todo Manager Windows helpers (Steam Factorio)")
+    parser = argparse.ArgumentParser(description="Todo Planner Windows helpers (Steam Factorio)")
     commands = parser.add_subparsers(dest="command", required=True)
     commands.add_parser("test", help="run the engine test suite")
     capture_parser = commands.add_parser("capture", help="take GUI screenshots from a scenario")

@@ -14,10 +14,10 @@ local function find(root, name)
 end
 
 return function(player)
-  local input = assert(prototypes.custom_input["todo-manager-add-target"])
+  local input = assert(prototypes.custom_input["todo-planner-add-target"])
   assert(input.include_selected_prototype and input.key_sequence == "CONTROL + SHIFT + mouse-button-1")
-  assert(prototypes.shortcut["todo-manager-new-task"])
-  local handler = assert(script.get_event_handler("todo-manager-add-target"))
+  assert(prototypes.shortcut["todo-planner-new-task"])
+  local handler = assert(script.get_event_handler("todo-planner-add-target"))
   assert(handler == runtime.from_hover)
   local function frame() return player.gui.screen.todo_manager_editor end
   local function pane() return frame().todo_body.todo_editor end
@@ -45,11 +45,11 @@ return function(player)
   local shortcut = assert(script.get_event_handler(defines.events.on_lua_shortcut))
   shortcut{player_index = player.index, prototype_name = "another-mod-shortcut"}
   assert(not frame())
-  shortcut{player_index = player.index, prototype_name = "todo-manager-new-task"}
+  shortcut{player_index = player.index, prototype_name = "todo-planner-new-task"}
   assert(frame() and pane().todo_title_row.todo_title.text == "" and not pane().tags.production)
   local blank = frame()
   pane().todo_description.text = "Draft from the shortcut"
-  shortcut{player_index = player.index, prototype_name = "todo-manager-new-task"}
+  shortcut{player_index = player.index, prototype_name = "todo-planner-new-task"}
   assert(frame() == blank and pane().todo_description.text == "Draft from the shortcut")
   close()
   assert(not frame() and store.get().next_id == before)

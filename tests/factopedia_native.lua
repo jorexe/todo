@@ -3,7 +3,7 @@ local store = require("scripts.storage")
 local editor = require("gui.task_editor")
 local tasks = require("scripts.task_manager")
 local panel = require("gui.compact_panel")
-local original = assert(script.get_event_handler("todo-manager-add-target"))
+local original = assert(script.get_event_handler("todo-planner-add-target"))
 local original_click = assert(script.get_event_handler(defines.events.on_gui_click))
 
 script.on_event(defines.events.on_gui_click, function(event)
@@ -37,7 +37,7 @@ script.on_init(function()
   storage.probe_phase = "inventory-open"
 end)
 
-script.on_event("todo-manager-add-target", function(event)
+script.on_event("todo-planner-add-target", function(event)
   local player = game.get_player(event.player_index)
   local selected = event.selected_prototype
   helpers.write_file("todo-native-selected.txt", storage.probe_phase .. ": "

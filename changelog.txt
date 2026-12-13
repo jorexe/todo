@@ -1,4 +1,38 @@
 ---------------------------------------------------------------------------------------------------
+Version: 1.2.0
+Date: 2026-12-13
+  Info:
+    - First release of Todo Planner, based on Todo Manager 1.1.0 by Kardorio
+      (https://mods.factorio.com/mod/todo-manager). The entries below 1.2.0 come from Todo Manager.
+    - Todo Planner cannot be enabled together with Todo Manager, and tasks saved by Todo Manager
+      are not carried over.
+  Features:
+    - Status buttons on every task: In progress, Done and Ignore. Click the lit one to set the task
+      back to To do. The pinned tasks panel and the editor use the same buttons.
+    - Undo: after a task is marked done or ignored, a message shows it with the next task and an
+      Undo button that restores the previous statuses (subtasks and parents included) and pins.
+    - The top bar button shows the next unfinished task as "Root › … › Leaf".
+      Right-click it, or press Ctrl + Shift + D (rebindable), to mark that task done.
+      The settings can switch back to an icon.
+    - Archive: done and ignored tasks leave the list, with their subtasks, for the Archive (N) view,
+      where they can be reopened.
+    - Search titles and descriptions (Ctrl + F) and filter goals by planet or space platform.
+    - Export all tasks, or one goal with its subtasks, as a string, and import it into another save.
+      Importing can reset statuses to reuse a plan as a template.
+    - Marking a task done or ignored while it has open subtasks asks whether to finish them too.
+    - Optional automation: parents switch to In progress when a subtask starts, and optionally to
+      Done when all subtasks are done.
+    - The editor lists every subtask, finished ones included, with an Add subtask button and a link
+      back to the parent. Saving or closing a page opened from another task returns to that task.
+    - Reorder tasks among their siblings with the move button or Shift + click.
+    - Icon picker in the title and description fields; the goal icon is shown left of the title.
+    - Enter in the title saves; Ctrl + Enter or Save & new saves and opens a new form at the same level.
+  Changes:
+    - Finishing a task unpins it, and finished tasks cannot be pinned.
+    - Consistent button sizes and clearer icons across the list, the editor and the dialogs.
+    - Counts use proper plurals in English and French.
+    - The reminder is now called the pinned tasks panel everywhere.
+---------------------------------------------------------------------------------------------------
 Version: 1.1.0
 Date: 2026-11-27
   Features:

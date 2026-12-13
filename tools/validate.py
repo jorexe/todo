@@ -28,7 +28,7 @@ def validate():
     locales = []
     for language in ("fr", "en"):
         keys, section = set(), None
-        for line in (ROOT / "locale" / language / "todo-manager.cfg").read_text().splitlines():
+        for line in (ROOT / "locale" / language / "todo-planner.cfg").read_text().splitlines():
             if line.startswith("["):
                 section = line[1:-1]
             elif "=" in line and not line.startswith(";"):

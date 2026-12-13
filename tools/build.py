@@ -20,6 +20,9 @@ def metadata():
     return json.loads((ROOT / "info.json").read_text())
 
 
+MOD_NAME = metadata()["name"]
+
+
 def stage(destination):
     destination.mkdir(parents=True)
     for name in FILES:
@@ -45,10 +48,10 @@ def test(binary):
     if not version.startswith("Version: 2.1.") or "steam" in version.lower():
         raise SystemExit("A standalone Factorio 2.1 engine is required.")
     print(version.splitlines()[0], flush=True)
-    with tempfile.TemporaryDirectory(prefix="todo-manager-test-") as directory:
+    with tempfile.TemporaryDirectory(prefix=f"{MOD_NAME}-test-") as directory:
         work = Path(directory)
         mods = work / "mods"
-        target = mods / "todo-manager"
+        target = mods / MOD_NAME
         stage(target)
         shutil.copy2(ROOT / "tests/engine_smoke.lua", target / "engine_smoke.lua")
         for name in ("model_checks", "production_checks", "production_gui_checks", "factopedia_checks"):
@@ -57,7 +60,7 @@ def test(binary):
         fixture.mkdir()
         (fixture / "info.json").write_text(json.dumps({
             "name": "todo-production-fixtures", "version": "1.0.0", "title": "Todo production test fixtures",
-            "author": "test", "factorio_version": "2.1", "dependencies": ["base", "todo-manager"]
+            "author": "test", "factorio_version": "2.1", "dependencies": ["base", MOD_NAME]
         }))
         shutil.copy2(ROOT / "tests/production_data.lua", fixture / "data-final-fixes.lua")
         with (target / "control.lua").open("a") as control:
@@ -65,8 +68,8 @@ def test(binary):
         data = binary.parents[2] / "data"
         builtin = {path.parent.name for path in data.glob("*/info.json")}
         (mods / "mod-list.json").write_text(json.dumps({"mods": [
-            {"name": name, "enabled": name in ("base", "todo-manager", "todo-production-fixtures")}
-            for name in sorted((builtin - {"core"}) | {"todo-manager", "todo-production-fixtures"})
+            {"name": name, "enabled": name in ("base", MOD_NAME, "todo-production-fixtures")}
+            for name in sorted((builtin - {"core"}) | {MOD_NAME, "todo-production-fixtures"})
         ]}))
         config = work / "config.ini"
         config.write_text(f"[path]\nread-data={data}\nwrite-data={work / 'write'}\n")
@@ -113,7 +116,7 @@ def package():
     dist = ROOT / "dist"
     dist.mkdir(exist_ok=True)
     archive_path = dist / f"{name}.zip"
-    with tempfile.TemporaryDirectory(prefix="todo-manager-package-") as directory:
+    with tempfile.TemporaryDirectory(prefix=f"{MOD_NAME}-package-") as directory:
         staged = Path(directory) / name
         stage(staged)
         with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as archive:
@@ -142,7 +145,7 @@ def devlink(destination, unlink=False):
     destination.mkdir(parents=True, exist_ok=True)
     archives = sorted(destination.glob(f"{name}_*.zip"))
     if archives:
-        backup = destination / ".todo-manager-backups" / str(time.time_ns())
+        backup = destination / f".{MOD_NAME}-backups" / str(time.time_ns())
         backup.mkdir(parents=True)
         for archive in archives:
             shutil.move(str(archive), backup / archive.name)
@@ -153,7 +156,7 @@ def devlink(destination, unlink=False):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Build and test Todo Manager")
+    parser = argparse.ArgumentParser(description="Build and test Todo Planner")
     parser.add_argument("action", choices=("test", "check", "package", "link", "devlink", "unlink", "clean"))
     parser.add_argument("--mods-dir", default="~/.factorio/mods")
     args = parser.parse_args()

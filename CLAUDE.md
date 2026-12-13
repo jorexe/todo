@@ -1,13 +1,16 @@
-# Todo Manager (fork)
+# Todo Planner
 
 Factorio 2.1 mod: a task list with subtasks, production goals, locations, a pinned tasks panel and a top-bar
-"next task" button. This repository is a fork of Todo Manager (MIT, upstream https://github.com/Kardorio/todo,
-mod portal `todo-manager` by `kardagan`). The fork lives at https://github.com/jorexe/todo; the integration
-branch is `chore/fork-main`.
+"next task" button. Todo Planner (`todo-planner`, author `jorexe` on the mod portal) is based on Todo Manager
+(MIT, upstream https://github.com/Kardorio/todo, mod portal `todo-manager` by `kardagan`). The repository is
+https://github.com/jorexe/todo (public); the integration branch is `chore/fork-main`.
 
-The mod name stays `todo-manager` on purpose: Factorio stores mod data per mod name, so renaming would drop
-the tasks of existing saves. `info.json` keeps upstream's version number so the mod manager still flags new
-upstream releases (never let the game "update" it; merge the release instead, see below).
+- It is a separate mod: `info.json` declares `! todo-manager` (the GUI element names would clash), and saves made
+  with Todo Manager do not carry their tasks over (mod storage is per mod name). Players move a plan with export/import.
+- Credit the original mod wherever the mod is described (`info.json` description, `[mod-description]`, README,
+  `docs/mod-portal.md`, LICENSE keeps Kardorio's copyright line).
+- Prototype names (custom inputs, shortcut, sprites) use the `todo-planner-` prefix; Lua identifiers, GUI element
+  names (`todo_manager_*`) and `storage.todo_manager` keep upstream's names to ease merges.
 
 ## Stack
 
@@ -48,9 +51,9 @@ python -I tools/windows.py install                                # back up and 
   to To do) and the editor form's own status (action `editor_status`, applied on save)), `common` (tags, buttons, headers, ownership, title/icon helpers, status colours).
 - `scripts/undo.lua` snapshots a branch (subtasks, task, ancestors, pins) before a finish and restores it;
   `gui/toast.lua` is the transient "Done: X · Next: Y · Undo" message (`prefs.toast`, expired by `runtime.toast_tick`).
-- `data.lua` also defines the `todo-manager-reorder` sprite (`graphics/reorder.png`, drawn for this fork) and
-  cropped side-menu glyphs (`todo-manager-settings`, `-factoriopedia`, `-locked-recipes`); `common.sprite` accepts
-  `todo-manager-*` names. Small icon buttons are `common.button_size` (24, the vanilla size) everywhere except the
+- `data.lua` also defines the `todo-planner-reorder` sprite (`graphics/reorder.png`, drawn for this fork) and
+  cropped side-menu glyphs (`todo-planner-settings`, `-factoriopedia`, `-locked-recipes`); `common.sprite` accepts
+  `todo-planner-*` names. Small icon buttons are `common.button_size` (24, the vanilla size) everywhere except the
   pinned tasks panel, which sizes rows by depth.
 - The editor tracks unsaved edits in `pane.tags.dirty` and refuses to navigate to another task while dirty;
   `editor.rebase` adopts automation changes to the edited task after a subtask action. `pane.tags.back` is the
@@ -69,6 +72,11 @@ python -I tools/windows.py install                                # back up and 
   scripts that write `\r\n`.
 - Match the surrounding Lua: short local functions, few comments, no globals.
 - Commits: `type(scope): description` in English (history before 2026-12-13 is in French, like upstream).
+- **Changelog:** every user-facing change adds a line to the top entry of `changelog.txt` (the next unreleased
+  version; create the entry with the next version number if the top one is already published). Keep Factorio's
+  format: `Version:`/`Date:` lines, two-space categories (`Info:`, `Features:`, `Changes:`, `Bugfixes:`),
+  `    - ` items, six-space continuation lines. Entries up to 1.1.0 are upstream's history. On release, set the
+  date and the same version in `info.json`.
 
 ## Tests
 
@@ -91,9 +99,12 @@ python -I tools/windows.py install                                # back up and 
 
 ## Upstream releases
 
-Upstream sometimes publishes on the portal before pushing to GitHub. To merge a release: download it from
+Upstream sometimes publishes on the portal before pushing to GitHub. Upstream's versions no longer match ours,
+so the mod manager does not flag them: check the portal page now and then. To merge a release: download it from
 `https://mods.factorio.com/api/mods/todo-manager/full` (the download URL needs the player's
 `service-username`/`service-token` from `%APPDATA%/Factorio/player-data.json` and a non-Python User-Agent;
 never print or commit the token), verify its `sha1`, overlay the zip on a branch, commit it as
-`chore(upstream): import <version>`, rebase or merge the fork work, run the tests. Upstream PRs from this
+`chore(upstream): import <version>`, rebase or merge the fork work, run the tests. When merging, keep our
+`info.json`, `locale/*/todo-planner.cfg` (upstream ships `todo-manager.cfg`), the `todo-planner-` prototype
+prefix and `changelog.txt` (add a line crediting the merged upstream version). Upstream PRs from this
 fork: Kardorio/todo#5 (icon picker) and #6 (reordering).

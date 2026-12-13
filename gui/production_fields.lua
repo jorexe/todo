@@ -146,14 +146,14 @@ function M.render(pane, value, player)
   local label = heading.add{type = "label", name = "todo_target_name", style = "heading_2_label"}
   label.style.single_line = false
   label.style.width = 270
-  common.sprite(heading, "recipe_factopedia", "todo-manager-factoriopedia", nil, {"todo.open-recipe-factopedia"})
-  common.sprite(heading, "filter_recipes", "todo-manager-locked-recipes", nil, {"todo.show-locked-help"})
+  common.sprite(heading, "recipe_factopedia", "todo-planner-factoriopedia", nil, {"todo.open-recipe-factopedia"})
+  common.sprite(heading, "filter_recipes", "todo-planner-locked-recipes", nil, {"todo.show-locked-help"})
   local recipe_row = fields.add{type = "flow", name = "todo_recipe_row", direction = "horizontal"}
   recipe_row.style.vertical_align = "center"
   local recipes = recipe_row.add{type = "drop-down", name = "todo_recipe", items = {{"todo.production-choose-recipe"}}, selected_index = 1,
     tags = {todo_action = "production_recipe"}}
   recipes.style.width = 238
-  common.sprite(recipe_row, "recipe_factopedia", "todo-manager-factoriopedia", nil, {"todo.open-recipe-factopedia"})
+  common.sprite(recipe_row, "recipe_factopedia", "todo-planner-factoriopedia", nil, {"todo.open-recipe-factopedia"})
   local ingredient_heading = fields.add{type = "flow", name = "todo_ingredient_heading", direction = "horizontal"}
   ingredient_heading.style.vertical_align = "center"
   local count = ingredient_heading.add{type = "label", name = "todo_ingredient_count", style = "heading_2_label"}

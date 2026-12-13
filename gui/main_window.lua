@@ -175,7 +175,7 @@ function M.open(player)
     archive_button.style.padding = {0, 8}
     archive_button.style.font = "default-semibold"
     archive_button.toggled = archive
-    common.sprite(header, "open_settings", "todo-manager-settings", nil, {"todo.settings"})
+    common.sprite(header, "open_settings", "todo-planner-settings", nil, {"todo.settings"})
     common.sprite(header, "close", "close", nil, {"todo.close"})
     build_toolbar(frame, player)
     frame.add{type = "scroll-pane", name = "todo_tree", direction = "vertical"}

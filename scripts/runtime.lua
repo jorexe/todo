@@ -228,7 +228,7 @@ function M.from_hover(event)
 end
 
 function M.shortcut(event)
-  if event.prototype_name ~= "todo-manager-new-task" then return end
+  if event.prototype_name ~= "todo-planner-new-task" then return end
   M.ensure_ready()
   local player = game.get_player(event.player_index)
   if player then open_hover_target(player) end

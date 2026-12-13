@@ -14,7 +14,7 @@ function M.initialize()
     state = {schema_version = 3, next_id = 1, tasks = {}, players = {}}
     storage.todo_manager = state
   end
-  assert(state.schema_version == 1 or state.schema_version == 2 or state.schema_version == 3, "Unsupported Todo Manager schema")
+  assert(state.schema_version == 1 or state.schema_version == 2 or state.schema_version == 3, "Unsupported Todo Planner schema")
   local highest_id = 0
   for id, task in pairs(state.tasks) do
     task.order = task.order or id

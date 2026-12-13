@@ -73,7 +73,7 @@ return function(player)
   assert(not production_fields.element(pane()).todo_clear_target)
   local filter = production_fields.element(pane()).todo_target_header.todo_filter_recipes
   assert(filter.parent.name == "todo_target_header" and not player.gui.screen.todo_manager_editor.todo_editor_header.todo_filter_recipes)
-  assert(filter.sprite == "todo-manager-locked-recipes" and helpers.is_valid_sprite_path(filter.sprite))
+  assert(filter.sprite == "todo-planner-locked-recipes" and helpers.is_valid_sprite_path(filter.sprite))
   assert(filter.toggled and filter.tooltip[1] == "todo.show-locked-help")
   local function contains_recipe(name)
     for _, candidate in ipairs(production_fields.element(pane()).tags.recipe_names) do

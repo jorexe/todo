@@ -40,7 +40,7 @@ class BuildTests(unittest.TestCase):
             link = mods / INFO["name"]
             self.assertTrue(link.is_symlink())
             self.assertEqual(link.resolve(), ROOT)
-            backup = list((mods / ".todo-manager-backups").rglob("*.zip"))
+            backup = list((mods / ".todo-planner-backups").rglob("*.zip"))
             self.assertEqual(len(backup), 1)
             self.assertEqual(backup[0].read_bytes(), b"previous archive")
             self.assertFalse(old_zip.exists())

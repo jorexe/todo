@@ -11,7 +11,7 @@ from capture_helpers import complete_png
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools"))
-from build import stage
+from build import MOD_NAME, stage
 
 
 def main():
@@ -36,7 +36,7 @@ def main():
         work = Path(directory)
         mods, write = work / "mods", work / "write"
         write.mkdir()
-        target = mods / "todo-manager"
+        target = mods / MOD_NAME
         stage(target)
         shutil.copy2(ROOT / "tests/visual.lua", target / "visual.lua")
         (target / "visual_language.lua").write_text(f'return "{locale}"\n')
@@ -45,8 +45,8 @@ def main():
             control.write('\nrequire("visual")\n')
         builtin = {path.parent.name for path in (binary.parents[2] / "data").glob("*/info.json")}
         (mods / "mod-list.json").write_text(json.dumps({"mods": [
-            {"name": name, "enabled": name in ("base", "todo-manager")}
-            for name in sorted((builtin - {"core"}) | {"todo-manager"})
+            {"name": name, "enabled": name in ("base", MOD_NAME)}
+            for name in sorted((builtin - {"core"}) | {MOD_NAME})
         ]}))
         config = work / "config.ini"
         config.write_text(f"[path]\nread-data={binary.parents[2] / 'data'}\nwrite-data={write}\n"
