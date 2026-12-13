@@ -7,6 +7,7 @@ local production_fields = require("gui.production_fields")
 local panel_renderer = require("gui.compact_panel")
 local settings = require("gui.settings_window")
 local english = require("visual_language") == "en"
+local recipe_draft = english and "Recipe draft kept" or "Brouillon de la recette conservé"
 
 script.on_init(function()
   runtime.initialize()
@@ -147,12 +148,12 @@ local function tick(event)
     storage.todo_visual_next_tick = event.tick + 30
   elseif storage.todo_visual_phase == 15 and event.tick >= storage.todo_visual_next_tick then
     local pane = player.gui.screen.todo_manager_editor.todo_body.todo_editor
-    pane.todo_description.text = "Brouillon de la recette conservé"
+    pane.todo_description.text = recipe_draft
     editor.production_changed(player, production_fields.element(pane).todo_recipe_row.todo_recipe_factopedia)
     storage.todo_visual_phase = 16
     storage.todo_visual_next_tick = event.tick + 30
   elseif storage.todo_visual_phase == 16 and event.tick >= storage.todo_visual_next_tick then
-    assert(player.gui.screen.todo_manager_editor.todo_body.todo_editor.todo_description.text == "Brouillon de la recette conservé")
+    assert(player.gui.screen.todo_manager_editor.todo_body.todo_editor.todo_description.text == recipe_draft)
     game.take_screenshot{player = player, resolution = {1280, 900}, show_gui = true,
       path = "todo-recipe-factopedia.png", force_render = true}
     storage.todo_visual_phase = 17

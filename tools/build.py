@@ -34,16 +34,16 @@ def test(binary):
     validate()
     subprocess.run([sys.executable, "-m", "unittest", "discover", "-s", str(ROOT / "tests"), "-p", "test_*.py"], check=True)
     if not binary:
-        raise SystemExit("Définir FACTORIO_BIN vers un moteur autonome Factorio 2.1.")
+        raise SystemExit("Set FACTORIO_BIN to a standalone Factorio 2.1 engine.")
     binary = Path(binary).expanduser().resolve()
     if any(part.lower() in ("steamapps", ".steam") for part in binary.parts) or (binary.parent / "libsteam_api.so").exists():
-        raise SystemExit("Utiliser un moteur autonome : les moteurs Steam sont refusés.")
+        raise SystemExit("Use a standalone engine: Steam engines are rejected.")
     env = dict(os.environ)
     for key in ("SteamAppId", "SteamGameId", "SteamOverlayGameId"):
         env.pop(key, None)
     version = subprocess.check_output([str(binary), "--version"], text=True, env=env, timeout=10)
     if not version.startswith("Version: 2.1.") or "steam" in version.lower():
-        raise SystemExit("Un moteur autonome Factorio 2.1 est nécessaire.")
+        raise SystemExit("A standalone Factorio 2.1 engine is required.")
     print(version.splitlines()[0], flush=True)
     with tempfile.TemporaryDirectory(prefix="todo-manager-test-") as directory:
         work = Path(directory)
@@ -83,7 +83,7 @@ def test(binary):
                                     stderr=subprocess.STDOUT, timeout=120)
             if result.returncode or any(marker not in result.stdout for marker in markers):
                 print(result.stdout)
-                raise SystemExit(f"Échec du test moteur : {markers} (code {result.returncode}).")
+                raise SystemExit(f"Engine test failed: {markers} (code {result.returncode}).")
             for marker in markers:
                 print(f"{marker} : OK", flush=True)
         legacy = work / "legacy.zip"
@@ -103,7 +103,7 @@ def test(binary):
                                     stderr=subprocess.STDOUT, timeout=120)
             if result.returncode or marker not in result.stdout:
                 print(result.stdout)
-                raise SystemExit(f"Échec migration : {marker} (code {result.returncode}).")
+                raise SystemExit(f"Migration failed: {marker} (code {result.returncode}).")
             print(f"{marker} : OK", flush=True)
 
 
@@ -129,15 +129,15 @@ def devlink(destination, unlink=False):
     link = destination / name
     if link.is_symlink():
         if link.resolve() != ROOT:
-            raise SystemExit(f"Un autre lien existe déjà : {link}")
+            raise SystemExit(f"Another link already exists: {link}")
         if unlink:
             link.unlink()
-            print(f"Lien retiré : {link}")
+            print(f"Link removed: {link}")
             return
     elif link.exists():
-        raise SystemExit(f"Un dossier existe déjà : {link}. Il est conservé.")
+        raise SystemExit(f"A folder already exists: {link}. It is kept.")
     elif unlink:
-        print("Aucun lien à retirer.")
+        print("No link to remove.")
         return
     destination.mkdir(parents=True, exist_ok=True)
     archives = sorted(destination.glob(f"{name}_*.zip"))
@@ -146,14 +146,14 @@ def devlink(destination, unlink=False):
         backup.mkdir(parents=True)
         for archive in archives:
             shutil.move(str(archive), backup / archive.name)
-        print(f"Archives précédentes conservées dans {backup}")
+        print(f"Previous archives kept in {backup}")
     if not link.is_symlink():
         link.symlink_to(ROOT, target_is_directory=True)
-    print(f"Lien installé : {link}")
+    print(f"Link installed: {link}")
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Construction et tests de Todo Manager")
+    parser = argparse.ArgumentParser(description="Build and test Todo Manager")
     parser.add_argument("action", choices=("test", "check", "package", "link", "devlink", "unlink", "clean"))
     parser.add_argument("--mods-dir", default="~/.factorio/mods")
     args = parser.parse_args()

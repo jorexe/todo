@@ -53,7 +53,7 @@ return function(player)
   end
   runtime.command{player_index = player.index}
   click(find(player.gui.screen.todo_manager_window, "todo_new"))
-  pane().todo_title_row.todo_title.text = "Objectif de production"
+  pane().todo_title_row.todo_title.text = "My production goal"
   assert(pane().todo_title_row.todo_title.parent == pane().todo_title_row.todo_choose_target.parent)
   assert(not production_fields.element(pane()).todo_target_pickers)
   assert(not production_fields.element(pane()).todo_quantity and not production_fields.element(pane()).todo_quantity_label)
@@ -64,7 +64,7 @@ return function(player)
   assert(pane().tags.production.recipe == "todo-test-no-input" and not production_fields.element(pane()).todo_recipe_row.visible)
   assert(production_fields.element(pane()).todo_target_header.todo_recipe_factopedia.visible)
   select_target("item", "todo-test-goal")
-  assert(pane().todo_title_row.todo_title.text == "Objectif de production")
+  assert(pane().todo_title_row.todo_title.text == "My production goal")
   assert(pane().tags.production.name == "todo-test-goal" and not pane().tags.production.recipe)
   assert(production_fields.element(pane()).todo_recipe_row.todo_recipe.selected_index == 1)
   assert(production_fields.element(pane()).todo_recipe_row.visible)
@@ -91,15 +91,15 @@ return function(player)
   assert(contains_recipe("todo-test-beta"))
   recipe("todo-test-alpha")
   local original_editor = player.gui.screen.todo_manager_editor
-  pane().todo_description.text = "Brouillon des ingrédients"
+  pane().todo_description.text = "Ingredients draft"
   assert(production_fields.element(pane()).type == "frame")
   assert(production_fields.element(pane()).todo_ingredients.visible)
   assert(not production_fields.element(pane()).todo_preview)
-  assert(player.opened == original_editor and pane().todo_description.text == "Brouillon des ingrédients")
+  assert(player.opened == original_editor and pane().todo_description.text == "Ingredients draft")
   assert(production_fields.element(pane()).todo_recipe_row.todo_recipe_factopedia.parent == production_fields.element(pane()).todo_recipe_row)
   assert(not production_fields.element(pane()).todo_target_header.todo_recipe_factopedia.visible)
   click(production_fields.element(pane()).todo_recipe_row.todo_recipe_factopedia)
-  assert(original_editor.valid and pane().todo_description.text == "Brouillon des ingrédients")
+  assert(original_editor.valid and pane().todo_description.text == "Ingredients draft")
   player.close_factoriopedia_gui()
   assert(production_fields.element(pane()).todo_ingredients.visible and #production_fields.element(pane()).todo_ingredients.children == 2)
   recipe("todo-test-beta")
@@ -111,7 +111,7 @@ return function(player)
   assert(production_fields.element(pane()).todo_ingredients.visible)
   editor.resize{gui = player.gui, force = player.force, display_resolution = {width = 800, height = 600}, display_scale = 1}
   assert(production_fields.element(pane()).parent == pane())
-  assert(pane().todo_description.text == "Brouillon des ingrédients" and pane().tags.production.recipe == "todo-test-alpha")
+  assert(pane().todo_description.text == "Ingredients draft" and pane().tags.production.recipe == "todo-test-alpha")
   assert(production_fields.element(pane()).todo_ingredients.visible)
   editor.resize(player)
   assert(production_fields.element(pane()).parent == pane().parent)
@@ -119,7 +119,7 @@ return function(player)
   editor.resize{gui = player.gui, force = player.force, display_resolution = {width = 1280, height = 420}, display_scale = 1}
   assert(production_fields.element(pane()) == same_fields)
   assert(same_fields.todo_ingredients.style.maximal_height == 160)
-  assert(pane().todo_description.text == "Brouillon des ingrédients")
+  assert(pane().todo_description.text == "Ingredients draft")
   editor.resize(player)
   local id = store.get().next_id
   click(find(pane(), "todo_save"))
@@ -127,7 +127,7 @@ return function(player)
   assert(not task.production.quantity and task.production.recipe == "todo-test-alpha")
   assert(#tasks.children(id) == 0)
   click(list()["task_" .. id].todo_edit)
-  local temporary_child = assert(tasks.create("Sous-tâche temporaire", player, game.tick, id, false))
+  local temporary_child = assert(tasks.create("Temporary subtask", player, game.tick, id, false))
   runtime.refresh()
   assert(children_note(production_fields.element(pane())))
   assert(tasks.delete(temporary_child.id))
@@ -214,7 +214,7 @@ return function(player)
   click(find(pane(), "todo_save"))
   assert(not task.production and not list()["task_" .. id].todo_edit.caption:find("^%[img="))
   click(find(player.gui.screen.todo_manager_window, "todo_new"))
-  pane().todo_title_row.todo_title.text = "Objectif recette"
+  pane().todo_title_row.todo_title.text = "Recipe goal"
   select_target("recipe", "todo-test-alpha")
   assert(pane().tags.production.recipe == "todo-test-alpha" and not production_fields.element(pane()).todo_recipe_row.visible)
   local recipe_id = store.get().next_id
@@ -222,9 +222,9 @@ return function(player)
   assert(tasks.get(recipe_id).production.type == "recipe")
   assert(production.plan(tasks.get(recipe_id)).crafts == 1)
   click(find(player.gui.screen.todo_manager_window, "todo_new"))
-  pane().todo_description.text = "Brouillon conservé"
+  pane().todo_description.text = "Kept draft"
   select_target("item", "todo-test-goal")
-  assert(pane().todo_description.text == "Brouillon conservé")
+  assert(pane().todo_description.text == "Kept draft")
   assert(pane().todo_title_row.todo_choose_target.elem_value.type == nil)
   local target_button = pane().todo_title_row.todo_choose_target
   local original_title = pane().todo_title_row.todo_title.text
@@ -244,27 +244,27 @@ return function(player)
   editor.retry_translation(player)
   pending = pane().tags.title_translation
   assert(pending.id ~= expired_id)
-  runtime.translated{player_index = player.index, id = expired_id, translated = true, result = "Réponse expirée"}
+  runtime.translated{player_index = player.index, id = expired_id, translated = true, result = "Expired response"}
   assert(pane().todo_title_row.todo_title.text == "todo-test-goal")
-  runtime.translated{player_index = player.index, id = pending.id, translated = true, result = "Nom localisé de l'objet"}
-  assert(pane().todo_title_row.todo_title.text == "Nom localisé de l'objet")
+  runtime.translated{player_index = player.index, id = pending.id, translated = true, result = "Localised item name"}
+  assert(pane().todo_title_row.todo_title.text == "Localised item name")
   select_target("fluid", "todo-test-fluid")
   local fluid_pending = pane().tags.title_translation
-  runtime.translated{player_index = player.index, id = pending.id, translated = true, result = "Ancienne réponse"}
+  runtime.translated{player_index = player.index, id = pending.id, translated = true, result = "Stale response"}
   assert(pane().todo_title_row.todo_title.text == "todo-test-fluid")
-  runtime.translated{player_index = player.index, id = fluid_pending.id, translated = true, result = "Fluide traduit"}
-  assert(pane().todo_title_row.todo_title.text == "Fluide traduit")
+  runtime.translated{player_index = player.index, id = fluid_pending.id, translated = true, result = "Translated fluid"}
+  assert(pane().todo_title_row.todo_title.text == "Translated fluid")
   select_target()
   assert(not pane().tags.production and not production_fields.element(pane()).visible)
   assert(not pane().todo_title_row.todo_choose_target.elem_value)
-  pane().todo_title_row.todo_title.text = "Mon titre personnel"
+  pane().todo_title_row.todo_title.text = "My own title"
   changed(pane().todo_title_row.todo_title)
   select_target("recipe", "todo-test-alpha")
-  assert(pane().todo_title_row.todo_title.text == "Mon titre personnel" and not pane().tags.title_translation)
+  assert(pane().todo_title_row.todo_title.text == "My own title" and not pane().tags.title_translation)
   click(find(pane(), "todo_save"))
   assert(not player.gui.screen.todo_manager_editor)
   editor.open(player)
-  pane().todo_title_row.todo_title.text = "Objectif avec composants"
+  pane().todo_title_row.todo_title.text = "Goal with components"
   select_target("item", "todo-test-goal")
   recipe("todo-test-alpha")
   local queued_id = store.get().next_id
@@ -289,7 +289,7 @@ return function(player)
   assert(#tasks.children(second_only.id) == 2)
   editor.close(player)
   editor.open(player)
-  pane().todo_title_row.todo_title.text = "Plusieurs composants"
+  pane().todo_title_row.todo_title.text = "Several components"
   select_target("item", "todo-test-goal")
   recipe("todo-test-alpha")
   queue(2)
@@ -300,7 +300,7 @@ return function(player)
   assert(multiple_children[1].source_ingredient == 1 and multiple_children[2].source_ingredient == 2)
   editor.close(player)
   editor.open(player)
-  pane().todo_title_row.todo_title.text = "Objectif avec composants"
+  pane().todo_title_row.todo_title.text = "Goal with components"
   select_target("item", "todo-test-goal")
   recipe("todo-test-alpha")
   queued_id = store.get().next_id

@@ -1,81 +1,90 @@
 # Todo Manager
 
-Organisez vos objectifs industriels dans **Factorio 2.1** : tâches, sous-tâches,
-positions et décomposition progressive des recettes. Interfaces en français et en anglais.
+Organize your industrial goals in **Factorio 2.1**: tasks, subtasks, locations and
+step-by-step recipe breakdowns. English and French interfaces.
 
-## Prise en main
+## Getting started
 
-- `/todo Augmenter les fondeurs` crée une tâche à votre position actuelle, avec sa surface, et l'épingle pour vous. La vue distante est prise en compte.
-- `/todo` ou le bouton de la barre des mods ouvre la gestion des tâches. Ce bouton affiche la prochaine tâche non terminée (la première de la liste, puis sa première sous-tâche non terminée), sous la forme « Racine › … › Sous-tâche », avec l'icône de son objectif de production. Un clic droit la termine. La roue crantée permet de revenir à l'icône seule.
-- Le **+** du titre crée une tâche principale ; celui d'une ligne crée une sous-tâche.
-- Cliquez sur un titre pour ouvrir son éditeur. **Enregistrer** applique les modifications ; fermer ou **Recharger** abandonne le brouillon. Entrée dans le titre enregistre ; Ctrl+Entrée (ou le **+** à côté d'Enregistrer) enregistre et ouvre aussitôt une nouvelle tâche au même niveau.
-- Épinglez les objectifs que vous souhaitez suivre dans le rappel. La roue crantée permet de régler sa largeur, sa visibilité et de le verrouiller en haut à gauche, sous la barre des boutons de mods.
-- Les tâches terminées ou ignorées quittent la liste principale avec leurs sous-tâches et rejoignent les **archives** (bouton coche de l'en-tête), des plus récentes aux plus anciennes. Décochez-en une pour la rouvrir. Terminer une tâche la retire des épingles, et une tâche terminée ne peut pas être épinglée.
-- La barre au-dessus de la liste permet de **rechercher** dans les titres et descriptions (Ctrl+F) : les tâches trouvées restent affichées avec leurs parents. Son menu filtre les objectifs par **planète** ou plateforme ; chaque objectif principal a une planète (celle où vous êtes à sa création, modifiable dans l'éditeur, ou « Toutes les planètes »), et le bouton de la barre du haut suit ce filtre.
-- La roue crantée permet d'**exporter** toutes les tâches, ou un objectif et ses sous-tâches, sous forme de chaîne compressée (comme les plans), et de l'**importer** dans une autre partie. L'import ajoute les tâches sans rien remplacer ; il peut remettre les statuts à « À faire » pour réutiliser un plan comme modèle. Les objectifs de production ou surfaces absents de la partie sont ignorés.
+- `/todo Build more furnaces` creates a task at your current position and surface, and pins it for you. Remote view is taken into account.
+- `/todo` or the mod button in the top bar opens the task manager. The button shows the next unfinished task (the first one in the list, then its first unfinished subtask, down to the deepest one) as "Root › … › Leaf", with its production goal icon. Right-click the button to mark that task done. The settings (gear) can switch it back to **Icon only**.
+- The **+** in the header creates a root task; the **+** on a row creates a subtask.
+- Click a title to open its editor. **Save** applies the changes; closing or **Revert** discards the draft. The title and description fields have an icon picker, so you can insert item, fluid or other rich-text icons. Enter in the title saves; Ctrl+Enter (or **Save & new**) saves and immediately opens a new form at the same level.
+- Pin the goals you want to follow in the reminder. The gear lets you set its width and visibility, and lock it in the top-left corner under the mod button bar.
+- Done or ignored tasks leave the main list together with their subtasks and move to the **Archive** (the **Archive (N)** header button), newest first. Untick one to reopen it. Finishing a task unpins it, and finished tasks cannot be pinned.
+- Ticking a task that still has open subtasks asks whether to finish them all.
+- The bar above the list **searches** titles and descriptions (Ctrl+F); matching tasks stay visible with their parents. Its menu filters goals by **planet** or platform. Every root goal has a planet (by default the filtered planet, otherwise the one you are on; editable in the editor, or "Any planet"), and the top bar button follows the filter.
+- The gear can **export** all tasks, or one goal and its subtasks, as a compressed `TODO1…` string (like blueprints), and **import** it into another save. Importing adds tasks without replacing anything; it can optionally reset statuses to **To do** to reuse a plan as a template. Production goals or surfaces missing from the game are dropped.
 
-## Objectifs de production
+## Production goals
 
-Le sélecteur à côté du titre permet de choisir un objet, un fluide ou une recette
-avec la recherche native. Le titre se remplit automatiquement ; un titre personnalisé
-reste conservé. Un clic droit retire l'association sans supprimer la tâche.
+The selector next to the title chooses an item, fluid or recipe using the native
+search. The title is filled in automatically; a custom title is kept. The goal icon is
+shown to the left of the task title in the list and the reminder. Right-click the
+selector to remove the goal without deleting the task.
 
-Une recette unique est sélectionnée directement. Pour plusieurs alternatives, vous
-choisissez la recette. Le bouton à toque affiche ou masque les recettes non recherchées,
-présentées en rouge. Le livre ouvre la recette choisie dans la Factopédia.
+A single recipe is selected directly. When there are alternatives, you choose the
+recipe. The chef's hat button shows or hides unresearched recipes, displayed in red.
+The book opens the chosen recipe in Factoriopedia.
 
-Dans les ingrédients, **+** prépare l'ajout du composant en sous-tâche et **✓** annule
-cet ajout avant enregistrement. Les composants déjà ajoutés sont signalés. Chaque
-sous-tâche peut ensuite être décomposée de la même façon, à votre rythme.
-Changer de recette ne réécrit pas les enfants existants.
+In the ingredients, **+** queues the component as a new subtask and **✓** cancels
+that before saving. Components already added are marked. Each subtask can then be
+broken down the same way, at your own pace. Changing the recipe does not rewrite
+existing children.
 
-Survolez une icône dans la Factopédia, l'inventaire ou une interface et faites
-**Ctrl + Maj + clic gauche** pour préparer une tâche associée au prototype.
-Ce raccourci est configurable dans les contrôles Factorio. L'entrée **Nouvelle tâche**
-de la barre de raccourcis ouvre aussi un formulaire vide.
+Hover an icon in Factoriopedia, the inventory or any interface and press
+**Ctrl + Shift + left-click** to prepare a task for that prototype. The shortcut can be
+changed in Factorio's controls. The **New task** entry of the shortcut bar also
+opens an empty form.
 
-## Rappel et carte
+## Reminder and map
 
-Le rappel présente uniquement les tâches explicitement épinglées, sous forme de cartes,
-avec leur hiérarchie et leur progression. Épingler un parent n'épingle pas ses enfants.
-Cliquer sur le titre ou l'icône ouvre la fiche de la tâche, même sans objectif de production.
-L'icône de carte ouvre sa position ; la Factopédia reste accessible depuis l'éditeur. Il disparaît
-s'il n'y a aucune tâche épinglée. Les épingles et réglages sont propres à chaque joueur.
+The reminder shows only explicitly pinned tasks, as cards with their hierarchy and
+progress. Pinning a parent does not pin its children. Clicking a card title or icon
+opens the task, even without a production goal; right-clicking it marks the task done,
+and the pin button unpins it. The map icon opens its location; Factoriopedia stays
+available from the editor. The reminder disappears when nothing is pinned. Pins and
+reminder settings are personal to each player.
 
-L'éditeur propose un aperçu de la zone enregistrée : **Utiliser ma position**,
-**Retirer la position** et **Voir sur la carte**. Les modifications de position sont
-appliquées en enregistrant. La navigation ne téléporte pas le personnage et conserve
-le brouillon. Une surface supprimée ne supprime jamais la tâche.
+The editor previews the saved area: **Use my position**, **Remove location** and
+**View on map**. Location changes are applied when saving. Navigating never teleports
+your character and keeps the draft. A deleted surface never deletes the task.
 
-## Données et règles
+## Data and rules
 
-Toutes les tâches sont partagées entre les joueurs de la partie, y compris entre forces.
-Le créateur est informatif : chacun peut modifier les tâches. Les données et préférences
-suivent la sauvegarde, sans fichier externe. Les données des versions de développement
-sont migrées au chargement.
+All tasks are shared between the players of a game, including across forces. The
+creator is informative only: anyone can edit tasks. Tasks and preferences live in the
+save, with no external file. Data from earlier versions is migrated on load.
 
-Les statuts sont **À faire**, **En cours**, **Terminé** et **Ignoré**. La progression
-compte les enfants directs, hors ignorés, sans terminer automatiquement le parent.
-La suppression ouvre une fenêtre dédiée : conserver les sous-tâches en remontant les
-enfants directs d'un niveau, ou supprimer toute la branche. Le bouton indique le nombre
-de tâches concernées. Annuler revient au brouillon intact. Une modification de la branche
-pendant la confirmation bloque la suppression et invite à la rouvrir.
-L'ordre est stable. Dans la liste, le bouton de déplacement d'une tâche la saisit ;
-un clic sur une tâche de même niveau la dépose à sa place, et un second clic sur le
-bouton annule. La profondeur du modèle n'est pas limitée.
+Statuses are **To do**, **In progress**, **Done** and **Ignored**. Progress counts
+direct children, excluding ignored ones. Map-wide automation settings (gear) can switch
+a parent to **In progress** as soon as one of its subtasks is started, and optionally
+mark a parent done when all its subtasks are done.
 
-Les recettes sont lues dans les prototypes du jeu et des mods. Les quantités affichées
-sont théoriques ; le mod ne simule ni machines, ni productivité, ni équilibrage des coproduits.
-Il n'ajoute jamais automatiquement toute une chaîne de production.
+Deleting opens a dedicated dialog: keep the subtasks by moving direct children up one
+level, or delete the whole branch. The button shows how many tasks are affected.
+Cancel returns to the untouched draft. If the branch changes during confirmation, the
+deletion is blocked and you are asked to reopen it.
 
-## Installation depuis les sources
+The order is stable. To reorder tasks among their siblings, click a task's move button
+(or Shift+click its title), then click where it should go among tasks at the same level;
+clicking the move button again cancels. There is no depth limit.
 
-Exécutez `./build.sh package`, puis placez `dist/todo-manager_1.1.0.zip` dans votre
-dossier de mods et activez **Todo Manager**. Redémarrez Factorio après installation
-pour charger les prototypes de raccourci.
+Recipes are read from the prototypes of the game and installed mods. Displayed
+quantities are theoretical; the mod does not simulate machines, productivity or
+by-product balancing. It never adds a whole production chain automatically.
 
-Les archives sont générées localement et ne sont pas versionnées.
-Voir le [guide de développement](docs/developpement.md) pour les tests et le lien de développement,
-et la [présentation du portail](docs/mod-portal.md) pour le texte de publication.
+## Installing from source
 
-Licence [MIT](LICENSE) — Kardorio.
+Run `./build.sh package`, then put `dist/todo-manager_1.1.0.zip` in your mods folder
+and enable **Todo Manager**. Restart Factorio after installing to load the shortcut
+prototypes.
+
+Archives are built locally and are not versioned.
+
+## Development
+
+See the [development guide](docs/development.md) for tests, the development link and
+the release checklist, and the [mod portal page](docs/mod-portal.md) for the published
+description.
+
+License [MIT](LICENSE) — Kardorio.

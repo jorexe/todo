@@ -17,19 +17,19 @@ from build import stage
 def main():
     locale = os.environ.get("TODO_VISUAL_LOCALE", "fr")
     if locale not in ("fr", "en"):
-        raise SystemExit("TODO_VISUAL_LOCALE doit être fr ou en.")
+        raise SystemExit("TODO_VISUAL_LOCALE must be fr or en.")
     binary = Path(os.environ.get("FACTORIO_GUI_BIN", ROOT / ".tools/factorio-standalone/bin/x64/factorio")).resolve()
     if any(part.lower() in ("steamapps", ".steam") for part in binary.parts) or (binary.parent / "libsteam_api.so").exists():
-        raise SystemExit("Client Steam refusé ; utiliser un client autonome Factorio 2.1.")
+        raise SystemExit("Steam client rejected; use a standalone Factorio 2.1 client.")
     if not binary.is_file():
-        raise SystemExit("Client graphique autonome absent ; définir FACTORIO_GUI_BIN.")
+        raise SystemExit("Standalone graphical client not found; set FACTORIO_GUI_BIN.")
     env = dict(os.environ)
     for key in ("SteamAppId", "SteamGameId", "SteamOverlayGameId", "DISPLAY", "WAYLAND_DISPLAY"):
         env.pop(key, None)
     env["SDL_VIDEODRIVER"] = "offscreen"
     version = subprocess.check_output([str(binary), "--version"], env=env, text=True, timeout=10).lower()
     if not version.startswith("version: 2.1.") or "steam" in version or "headless" in version:
-        raise SystemExit("Un client graphique autonome Factorio 2.1 est nécessaire.")
+        raise SystemExit("A standalone graphical Factorio 2.1 client is required.")
     output = ROOT / "tests/visual-output"
     output.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="todo-visual-") as directory:

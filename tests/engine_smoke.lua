@@ -335,10 +335,10 @@ local function run_checks()
 
   -- V1-AC1: command captures the current controller's position and surface.
   local before = store.get().next_id
-  runtime.command{player_index = player.index, parameter = "  Augmenter les fondeurs  "}
+  runtime.command{player_index = player.index, parameter = "  Build more furnaces  "}
   local root = assert(tasks.get(before))
   assert(rows()["task_" .. root.id].parent ~= rows().task_1.parent)
-  assert(root.title == "Augmenter les fondeurs" and root.created_by == player.index)
+  assert(root.title == "Build more furnaces" and root.created_by == player.index)
   assert(root.position.x == player.position.x and root.surface_index == player.surface.index)
   assert(prefs.pinned[root.id] and reminder_rows()["task_" .. root.id])
   local plain_columns = column_offsets(reminder_rows()["task_" .. root.id])
@@ -356,18 +356,18 @@ local function run_checks()
   assert(not frame() and edit_frame())
   assert(store.get().next_id == before + 1)
   assert(pane().todo_error.caption[1] == "todo.error-title_required")
-  pane().todo_title_row.todo_title.text = "Créée dans la fenêtre"
-  pane().todo_description.text = "Prévoir une gare [item=iron-chest]"
+  pane().todo_title_row.todo_title.text = "Created in the window"
+  pane().todo_description.text = "Plan a station [item=iron-chest]"
   pane().todo_options.todo_status.selected_index = 2
   pane().todo_options.todo_priority.selected_index = 4
   click(find(pane(), "todo_save"))
   assert(frame() and not edit_frame())
   local ui_task = assert(tasks.get(before + 1))
-  assert(ui_task.description == "Prévoir une gare [item=iron-chest]" and ui_task.status == "IN_PROGRESS")
+  assert(ui_task.description == "Plan a station [item=iron-chest]" and ui_task.status == "IN_PROGRESS")
   assert(ui_task.priority == 3 and not ui_task.position and ui_task.surface_scope == player.surface.index)
   click(rows()["task_" .. ui_task.id].todo_new_child)
   assert(not pane().todo_planet, "Subtasks follow their root goal's planet")
-  pane().todo_title_row.todo_title.text = "Enfant"
+  pane().todo_title_row.todo_title.text = "Window subtask"
   click(find(pane(), "todo_save"))
   local child = assert(tasks.get(before + 2))
   assert(child.parent_id == ui_task.id)
@@ -389,9 +389,9 @@ local function run_checks()
   click(find(frame(), "todo_toggle_archive"))
   assert(not prefs.archive_view and rows()["task_" .. child.id] and rows()["task_" .. child.id].todo_pin.enabled)
   local toolbar = frame().todo_toolbar
-  toolbar.todo_search.text = "Enfant"
+  toolbar.todo_search.text = "Window subtask"
   runtime.production_changed{player_index = player.index, element = toolbar.todo_search}
-  assert(prefs.search == "Enfant" and rows()["task_" .. child.id] and rows()["task_" .. ui_task.id])
+  assert(prefs.search == "Window subtask" and rows()["task_" .. child.id] and rows()["task_" .. ui_task.id])
   assert(not rows().task_1, "Search must hide unrelated branches")
   toolbar.todo_search.text = "zzz-no-match"
   runtime.production_changed{player_index = player.index, element = toolbar.todo_search}
@@ -609,7 +609,7 @@ local function run_checks()
   player.force.chart(surface, {{-32, -32}, {32, 32}})
   player.set_controller{type = defines.controllers.remote, surface = surface, position = {24, -12}}
   local remote_id = store.get().next_id
-  runtime.command{player_index = player.index, parameter = "Vue distante"}
+  runtime.command{player_index = player.index, parameter = "Remote view"}
   assert(tasks.get(remote_id).position.x == 24 and tasks.get(remote_id).position.y == -12)
   assert(tasks.get(remote_id).surface_index == surface.index)
   storage.todo_smoke_surface, storage.todo_smoke_task = surface.index, remote_id

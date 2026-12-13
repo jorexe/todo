@@ -3,3 +3,4 @@ dist/
 tests/visual-output/
 __pycache__/
 *.pyc
+tmp/

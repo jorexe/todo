@@ -48,9 +48,9 @@ return function(player)
   shortcut{player_index = player.index, prototype_name = "todo-manager-new-task"}
   assert(frame() and pane().todo_title_row.todo_title.text == "" and not pane().tags.production)
   local blank = frame()
-  pane().todo_description.text = "Brouillon depuis le raccourci"
+  pane().todo_description.text = "Draft from the shortcut"
   shortcut{player_index = player.index, prototype_name = "todo-manager-new-task"}
-  assert(frame() == blank and pane().todo_description.text == "Brouillon depuis le raccourci")
+  assert(frame() == blank and pane().todo_description.text == "Draft from the shortcut")
   close()
   assert(not frame() and store.get().next_id == before)
   local kind, name = factopedia.target{base_type = "entity", name = "locomotive"}
@@ -63,31 +63,31 @@ return function(player)
   assert(frame() and pane().tags.production.type == "item" and pane().tags.production.name == "todo-test-goal")
   assert(not pane().tags.production.recipe and not pane().tags.position and not pane().tags.surface_index)
   assert(store.get().next_id == before)
-  pane().todo_description.text = "Brouillon existant"
+  pane().todo_description.text = "Existing draft"
   local draft, pending = frame(), pane().tags.title_translation
   invoke("fluid", "todo-test-fluid")
-  assert(frame() == draft and pane().todo_description.text == "Brouillon existant")
+  assert(frame() == draft and pane().todo_description.text == "Existing draft")
   assert(pane().todo_error.caption[1] == "todo.error-draft_open" and pane().tags.production.name == "todo-test-goal")
-  runtime.translated{player_index = player.index, id = pending.id, translated = true, result = "Objectif traduit"}
-  assert(pane().todo_title_row.todo_title.text == "Objectif traduit")
+  runtime.translated{player_index = player.index, id = pending.id, translated = true, result = "Translated goal"}
+  assert(pane().todo_title_row.todo_title.text == "Translated goal")
   close()
   assert(store.get().next_id == before)
   invoke("recipe", "todo-test-alpha")
   assert(pane().tags.production.type == "recipe" and pane().tags.production.recipe == "todo-test-alpha")
   pending = pane().tags.title_translation
-  runtime.translated{player_index = player.index, id = pending.id, translated = true, result = "Recette choisie"}
+  runtime.translated{player_index = player.index, id = pending.id, translated = true, result = "Chosen recipe"}
   runtime.clicked{player_index = player.index, element = assert(find(frame(), "todo_save"))}
   local created = assert(tasks.get(before))
   assert(not frame() and store.get().next_id == before + 1)
-  assert(created.title == "Recette choisie" and created.created_by == player.index)
+  assert(created.title == "Chosen recipe" and created.created_by == player.index)
   assert(created.production.type == "recipe" and created.production.recipe == "todo-test-alpha")
   assert(not created.position and not created.surface_index and store.player(player.index).pinned[created.id])
   local row = tree_renderer.rows(player.gui.screen.todo_manager_window.todo_tree)["task_" .. created.id]
   runtime.clicked{player_index = player.index, element = row.todo_edit}
   local selection = frame()
-  pane().todo_description.text = "Brouillon conservé"
+  pane().todo_description.text = "Kept draft"
   invoke("item", "todo-test-goal")
-  assert(frame() == selection and pane().todo_description.text == "Brouillon conservé")
+  assert(frame() == selection and pane().todo_description.text == "Kept draft")
   runtime.closed{player_index = player.index, element = selection}
   invoke("fluid", "todo-test-fluid")
   assert(pane().tags.production.type == "fluid" and not pane().tags.production.recipe)
@@ -96,7 +96,7 @@ return function(player)
   assert(pane().tags.production.type == "item" and pane().tags.production.name == "locomotive")
   pending = pane().tags.title_translation
   close()
-  runtime.translated{player_index = player.index, id = pending.id, translated = true, result = "Réponse tardive"}
+  runtime.translated{player_index = player.index, id = pending.id, translated = true, result = "Late response"}
   assert(not frame() and store.get().next_id == before + 1)
   log("TODO_FACTOPEDIA_OK")
 end

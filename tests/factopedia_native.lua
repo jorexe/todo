@@ -120,7 +120,7 @@ local function tick(event)
     editor.close(player)
     player.close_factoriopedia_gui()
     player.opened = nil
-    local note = assert(tasks.create("Rappel sans objet", player, game.tick, nil, false))
+    local note = assert(tasks.create("Reminder without a goal", player, game.tick, nil, false))
     storage.probe_note_id = note.id
     local prefs = store.player(player.index)
     prefs.pinned, prefs.panel_visible, prefs.panel_location = {[note.id] = true}, true, {x = 16, y = 120}

@@ -91,15 +91,15 @@ return function(player)
     if pending.task_id == children[1].id then title_request = id end
   end
   assert(title_request)
-  assert(titles.translated{player_index = player.index, id = title_request, translated = true, result = "Composant traduit"})
-  assert(children[1].title == "Composant traduit")
+  assert(titles.translated{player_index = player.index, id = title_request, translated = true, result = "Translated component"})
+  assert(children[1].title == "Translated component")
   titles.request(player, children[1])
   for id, pending in pairs(store.player(player.index).task_titles) do
     if pending.task_id == children[1].id then title_request = id end
   end
-  assert(tasks.update(children[1].id, {title = "Titre personnalisé"}))
-  titles.translated{player_index = player.index, id = title_request, translated = true, result = "Réponse tardive"}
-  assert(children[1].title == "Titre personnalisé")
+  assert(tasks.update(children[1].id, {title = "Custom title"}))
+  titles.translated{player_index = player.index, id = title_request, translated = true, result = "Late response"}
+  assert(children[1].title == "Custom title")
   assert(#children == 1 and #tasks.children(task.id) == 1)
   local first = children[1]
   assert(first.parent_id == task.id and first.production.type == "item" and first.production.quantity == 6)

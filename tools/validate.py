@@ -18,7 +18,7 @@ def validate():
     for path in files:
         state = lua.luaL_newstate()
         if not state:
-            raise RuntimeError("Impossible de créer le compilateur Lua.")
+            raise RuntimeError("Could not create the Lua compiler.")
         try:
             if lua.luaL_loadfilex(state, str(path).encode(), None):
                 raise RuntimeError(lua.lua_tolstring(state, -1, None).decode())
@@ -34,13 +34,13 @@ def validate():
             elif "=" in line and not line.startswith(";"):
                 key = section + "." + line.split("=", 1)[0]
                 if key in keys:
-                    raise RuntimeError(f"Clé de traduction dupliquée : {language}/{key}")
+                    raise RuntimeError(f"Duplicate translation key: {language}/{key}")
                 keys.add(key)
         if references - keys:
             raise RuntimeError(f"Traductions absentes ({language}) : {sorted(references - keys)}")
         locales.append(keys)
     if locales[0] != locales[1]:
-        raise RuntimeError("Les catalogues français et anglais n'ont pas les mêmes clés.")
+        raise RuntimeError("The French and English catalogs do not have the same keys.")
     print(f"Syntaxe Lua 5.2 : {len(files)} fichiers OK ; traductions FR/EN : OK", flush=True)
 
 

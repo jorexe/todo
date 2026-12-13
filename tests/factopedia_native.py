@@ -15,15 +15,15 @@ from build import stage
 binary = Path(os.environ.get("FACTORIO_GUI_BIN", root / ".tools/factorio-standalone/bin/x64/factorio")).resolve()
 xvfb = Path(os.environ.get("XVFB_BIN", shutil.which("Xvfb") or root / ".tools/xvfb/root/usr/bin/Xvfb"))
 if any(part.lower() in ("steamapps", ".steam") for part in binary.parts) or (binary.parent / "libsteam_api.so").exists():
-    raise SystemExit("Client Steam refusé ; utiliser un client autonome Factorio 2.1.")
+    raise SystemExit("Steam client rejected; use a standalone Factorio 2.1 client.")
 if not binary.is_file() or not xvfb.is_file() or not shutil.which("xdotool"):
-    raise SystemExit("Ce test nécessite un client graphique autonome Factorio 2.1, Xvfb et xdotool.")
+    raise SystemExit("This test requires a standalone graphical Factorio 2.1 client, Xvfb and xdotool.")
 version_env = dict(os.environ)
 for key in ("SteamAppId", "SteamGameId", "SteamOverlayGameId"):
     version_env.pop(key, None)
 version = subprocess.check_output([str(binary), "--version"], env=version_env, text=True, timeout=10).lower()
 if not version.startswith("version: 2.1.") or "steam" in version or "headless" in version:
-    raise SystemExit("Un client graphique autonome Factorio 2.1 est nécessaire.")
+    raise SystemExit("A standalone graphical Factorio 2.1 client is required.")
 output = root / "tests/visual-output"
 output.mkdir(exist_ok=True)
 with tempfile.TemporaryDirectory(prefix="todo-native-input-") as directory:

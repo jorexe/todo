@@ -40,7 +40,7 @@ Alternative recipes remain your choice. Unresearched recipes appear in red and c
 be hidden. A book button opens the selected recipe in Factoriopedia.
 
 Quantities are theoretical; machines, productivity bonuses and factory balancing
-are not simulated. Completing subtasks never automatically marks their parent as done.
+are not simulated. Parents can follow their subtasks automatically (In progress, and optionally Done) through the map-wide automation settings.
 
 ![Task editor with location preview and recipe ingredients](https://raw.githubusercontent.com/Kardorio/todo/master/docs/images/editor.png)
 

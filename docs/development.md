@@ -1,0 +1,89 @@
+# Development and distribution
+
+## Commands
+
+```sh
+./build.sh check
+FACTORIO_BIN=/path/to/standalone-factorio/bin/x64/factorio ./build.sh test
+./build.sh package
+./build.sh clean
+```
+
+`check` compiles the Lua files with `liblua5.2.so.0` and checks the French and
+English translations. No external Python package is required.
+`test` runs the Python build tests and the scenarios in a standalone Factorio 2.1
+engine. Steam engines are rejected.
+
+`package` produces `dist/todo-manager_<version>.zip` from `info.json`.
+The archive contains only the mod, its documentation, its license and its changelog;
+the tests and their prototypes are not shipped. `clean` removes this mod's archives
+from `dist/`. The folder stays ignored by Git.
+
+## Development link
+
+```sh
+./build.sh devlink --mods-dir ~/.factorio/mods
+./build.sh unlink --mods-dir ~/.factorio/mods
+```
+
+The link points to the sources. Existing archives of the same mod are moved to
+`.todo-manager-backups` inside the mods folder. No real folder or link to another
+project is overwritten. `unlink` only removes this project's link.
+Restart the game after a prototype change; reloading scripts is not enough.
+
+## Visual checks
+
+```sh
+FACTORIO_GUI_BIN=/path/to/standalone-factorio/bin/x64/factorio python3 tests/visual.py
+FACTORIO_GUI_BIN=/path/to/standalone-factorio/bin/x64/factorio python3 tests/factopedia_native.py
+```
+
+The visual scenario uses off-screen rendering; the native gesture scenario uses
+Xvfb and `xdotool`. Both use a temporary profile and the standalone engine, without
+opening Steam or the player's saves. `XVFB_BIN` selects the Xvfb executable for the
+native gesture test.
+Screenshots and logs are written to `tests/visual-output/`, which is ignored by Git.
+Set `TODO_VISUAL_LOCALE=en` to produce the portal screenshots in English;
+the visual scenario uses French by default. The three selected screenshots are
+copied to `docs/images/` to illustrate the portal page.
+
+The engine tests cover save/reload, schema 1 and 2 migrations, deep trees, statuses,
+per-player pins, edit conflicts, deleted surfaces, alternative recipes and test
+prototypes. The native scenario exercises hovering and Ctrl + Shift + click in the
+inventory and both Factoriopedia panels, as well as the Shift-only native gesture,
+a click on a note title in the reminder, and cancelling deletion with Escape without
+losing the draft.
+No pre-commit hook or coverage measurement is configured.
+Multiplayer with several simultaneous clients is not covered by these scenarios.
+
+## Architecture and persistence
+
+`control.lua` registers events; `scripts/runtime.lua` dispatches them.
+The `scripts/` modules handle tasks, production, recipes, locations and asynchronous
+title translations. `gui/` builds the native windows.
+`integrations/factopedia.lua` stays independent of the task model.
+
+Data lives in `storage.todo_manager`, at schema 3. Tasks keep their `parent_id` and
+`order`; relationships are rebuilt without Lua recursion. Pins and preferences are
+indexed by player. Migrations never modify `storage` during `on_load`. A separate GUI
+revision rebuilds outdated windows.
+
+The Factoriopedia integration uses the hovered prototype passed to a `custom-input`.
+It does not read the active page and injects no button into the game's interface.
+The recipe is only known directly when the hovered prototype is a recipe.
+
+## Preparing a release
+
+1. Update `info.json` and `changelog.txt`.
+2. Run the checks and review the screenshots.
+3. Build the archive with `./build.sh package` and check its contents.
+4. Use `docs/mod-portal.md` as the English portal description. The screenshots use direct GitHub URLs on `master`: check that they are reachable without authentication before publishing. If the repository stays private, upload the screenshots to the portal and adjust the URLs.
+
+`thumbnail.png` is the 144 × 144 thumbnail included in the mod. Its original is
+`docs/images/portal-icon.png`. It was generated with the built-in imagegen tool,
+then downscaled for distribution. Prompt used: dark metal industrial clipboard,
+three checklist lines, two amber check marks, a small gear, a centered square
+composition readable at small size, no text or Factorio logo.
+
+The repository can stay private: do not use private GitHub links for the portal's
+public images. Building and merging in Git publish nothing to the portal.
